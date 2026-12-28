@@ -9,9 +9,7 @@ public sealed class SoukArt : IDisposable {
  public Material Mat(string key,Color color,bool stone=false){
  if(mats.TryGetValue(key,out var m))return m;
  m=new Material(Shader.Find("Standard"));m.color=color;m.SetFloat("_Glossiness",.12f);
- if(stone){var tex=new Texture2D(128,128,TextureFormat.RGBA32,true);var rng=new Random(73);var pixels=new Color[128*128];
- for(int y=0;y<128;y++)for(int x=0;x<128;x++){int row=y/32;int xx=(x+(row%2)*32)%64;bool seam=y%32<2||xx<2;float n=seam?.43f:(float)(.72+rng.NextDouble()*.28);pixels[y*128+x]=new Color(n,n,n,1);}
- tex.SetPixels(pixels);tex.Apply(true);tex.wrapMode=TextureWrapMode.Repeat;tex.filterMode=FilterMode.Bilinear;m.mainTexture=tex;textures.Add(tex);}
+ if(stone||key=="cedar"||key=="rug"){var tex=SurfaceTextures.Create(key,stone);m.mainTexture=tex;textures.Add(tex);m.mainTextureScale=key=="paving"?new Vector2(4,12):stone?new Vector2(2,2):Vector2.one;}
  mats.Add(key,m);return m;
  }
  public Transform Part(Transform parent,string name,PrimitiveType type,Vector3 pos,Vector3 scale,Material m){
@@ -23,7 +21,7 @@ public sealed class SoukArt : IDisposable {
  var stone=Mat("limestone",new Color(.77f,.67f,.52f),true);var paving=Mat("paving",new Color(.57f,.55f,.49f),true);
  var wood=Mat("cedar",new Color(.31f,.17f,.08f));var brass=Mat("brass",new Color(.65f,.43f,.14f));var dark=Mat("recess",new Color(.12f,.09f,.06f));
  var red=Mat("rug",new Color(.53f,.12f,.09f));var cream=Mat("canvas",new Color(.83f,.72f,.52f));var green=Mat("produce",new Color(.34f,.49f,.12f));
- var rng=new Random(index+341);
+ var rng=new Random(index+341);var terracotta=Mat("terracotta",new Color(.56f,.29f,.15f));var iron=Mat("iron",new Color(.12f,.13f,.12f));
  Box(root,"Paved street",new Vector3(0,-.22f,12),new Vector3(8,.44f,24),paving);
  for(int side=-1;side<=1;side+=2)for(int j=0;j<4;j++){
  float z=3+j*6;float h=5+(float)rng.NextDouble()*1.3f;
@@ -31,9 +29,9 @@ public sealed class SoukArt : IDisposable {
  Box(root,"Cornice",new Vector3(side*4.03f,h-.3f,z),new Vector3(.32f,.22f,5.9f),stone);
  Box(root,"Recessed shop",new Vector3(side*4.06f,1.25f,z),new Vector3(.15f,2.5f,2.6f),dark);
  for(int k=0;k<7;k++)Box(root,"Door plank",new Vector3(side*3.96f,1.15f,z-1.05f+k*.32f),new Vector3(.12f,2.3f,.29f),wood);
- Box(root,"Lintel",new Vector3(side*3.94f,2.55f,z),new Vector3(.4f,.35f,3),stone);
+ Box(root,"Door crossbar",new Vector3(side*3.88f,1.1f,z),new Vector3(.08f,.13f,2.3f),iron);Box(root,"Lintel",new Vector3(side*3.94f,2.55f,z),new Vector3(.4f,.35f,3),stone);
  Box(root,"Awning",new Vector3(side*3.75f,2.85f,z),new Vector3(.65f,.12f,3.6f),j%2==0?red:cream);
- Box(root,"Upper window",new Vector3(side*4.05f,4,z),new Vector3(.13f,1.1f,.8f),dark);
+ Box(root,"Upper window",new Vector3(side*4.05f,4,z),new Vector3(.13f,1.1f,.8f),dark);for(int b=-1;b<=1;b++)Box(root,"Window grille",new Vector3(side*3.96f,4,z+b*.23f),new Vector3(.08f,1.05f,.045f),iron);Box(root,"Window sill",new Vector3(side*3.93f,3.4f,z),new Vector3(.32f,.15f,1.05f),stone);if((j+index)%3==0){Part(root,"Clay pot",PrimitiveType.Sphere,new Vector3(side*3.65f,.32f,z-1.5f),new Vector3(.48f,.64f,.48f),terracotta);Part(root,"Leaves",PrimitiveType.Sphere,new Vector3(side*3.65f,.85f,z-1.5f),new Vector3(.55f,.65f,.55f),green);}
  if(j%2==0){Box(root,"Merchant stand",new Vector3(side*3.75f,.55f,z+1.7f),new Vector3(.65f,1.1f,1.4f),wood);
  for(int k=0;k<5;k++)Part(root,"Fruit",PrimitiveType.Sphere,new Vector3(side*3.75f,1.16f,z+1.2f+k*.23f),Vector3.one*.22f,k%2==0?green:red);}
  var lamp=Part(root,"Brass lantern",PrimitiveType.Cylinder,new Vector3(side*3.7f,2.55f,z-1.8f),new Vector3(.22f,.24f,.22f),brass);
