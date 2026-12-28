@@ -39,8 +39,18 @@ public sealed class SoukArt : IDisposable {
  var lamp=Part(root,"Brass lantern",PrimitiveType.Cylinder,new Vector3(side*3.7f,2.55f,z-1.8f),new Vector3(.22f,.24f,.22f),brass);
  Box(root,"Hanging rug",new Vector3(side*3.92f,1.55f,z-2.1f),new Vector3(.08f,1.7f,.8f),red);
  }
+ if(index%3==1){for(int side=-1;side<=1;side+=2){var cart=new GameObject("Merchant cart").transform;cart.SetParent(root,false);cart.localPosition=new Vector3(side*3.5f,0,9);Box(cart,"Cart bed",new Vector3(0,.7f,0),new Vector3(.75f,.25f,1.7f),wood);for(int j=-1;j<=1;j+=2){var wheel=Part(cart,"Wood wheel",PrimitiveType.Cylinder,new Vector3(j*.42f,.38f,0),new Vector3(.7f,.09f,.7f),wood);wheel.localRotation=Quaternion.Euler(0,0,90);}for(int j=0;j<3;j++)Part(cart,"Flour sack",PrimitiveType.Sphere,new Vector3(0,.95f,-.5f+j*.5f),new Vector3(.55f,.6f,.45f),cream);}}
  if(index%2==0){for(int side=-1;side<=1;side+=2)Box(root,"Arch pier",new Vector3(side*3.95f,2.3f,12),new Vector3(.65f,4.6f,.8f),stone);
  for(int k=0;k<13;k++){float a=Mathf.PI*k/12;var b=Box(root,"Arch voussoir",new Vector3(Mathf.Cos(a)*3.95f,4.6f+Mathf.Sin(a)*2.2f,12),new Vector3(.8f,.65f,.8f),stone);b.localRotation=Quaternion.Euler(0,0,a*Mathf.Rad2Deg-90);}}
+ }
+ public Transform BuildCitadel(Transform parent){
+ var root=new GameObject("Aleppo inspired citadel skyline").transform;root.SetParent(parent,false);
+ var stone=Mat("fortress",new Color(.65f,.55f,.42f),true);
+ Part(root,"Citadel mound",PrimitiveType.Sphere,new Vector3(0,-7,0),new Vector3(48,28,38),stone);
+ Box(root,"Fortified wall",new Vector3(0,10,0),new Vector3(30,8,7),stone);
+ for(int i=-4;i<=4;i++){Box(root,"Battlement",new Vector3(i*3.2f,15,0),new Vector3(1.7f,2,7),stone);}
+ for(int i=-1;i<=1;i+=2){Box(root,"Gate tower",new Vector3(i*5,12,-4),new Vector3(5,13,6),stone);for(int j=-1;j<=1;j++)Box(root,"Tower merlon",new Vector3(i*5+j*1.5f,19,-4),new Vector3(.8f,1.5f,6),stone);}
+ return root;
  }
  public void DecorateCrate(Transform crate){var m=Mat("crate trim",new Color(.23f,.13f,.06f));for(int i=-1;i<=1;i+=2)Box(crate,"Crate brace",new Vector3(i*.38f,0,-.51f),new Vector3(.12f,1,.04f),m);}
  public void Dispose(){foreach(var m in mats.Values)UnityEngine.Object.Destroy(m);foreach(var t in textures)UnityEngine.Object.Destroy(t);}

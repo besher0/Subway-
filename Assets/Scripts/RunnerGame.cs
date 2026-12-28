@@ -7,7 +7,7 @@ public sealed class RunnerGame : MonoBehaviour {
  readonly List<Pickup> pickups=new List<Pickup>();
  readonly List<Obstacle> obstacles=new List<Obstacle>();
  readonly Dictionary<Color,Material> materials=new Dictionary<Color,Material>();
- Transform world,player,body; Camera cam; SoukArt art; RunnerFigure figure;
+ [SerializeField] GameObject characterPrefab; Transform world,player,body,citadel; Animator characterAnimator; Camera cam; SoukArt art; RunnerFigure figure;
  int lane,coins,best; float distance,speed,vertical,jumpY,slide,nextZ; bool ended,paused;
  Vector2 touchStart; bool tracking;
  struct Pickup { public Transform t; }
@@ -19,7 +19,7 @@ public sealed class RunnerGame : MonoBehaviour {
  world=new GameObject("Generated world").transform;
  lane=1;coins=0;distance=0;speed=8;vertical=0;jumpY=0;slide=0;nextZ=0;ended=false;paused=false;tracking=false;
  player=new GameObject("Runner").transform;player.SetParent(world);
- if(art==null) art=new SoukArt(); figure=new RunnerFigure(art,player); body=figure.Root;
+ if(art==null) art=new SoukArt(); figure=null; characterAnimator=null; if(characterPrefab){body=Instantiate(characterPrefab,player).transform;body.localPosition=Vector3.zero;body.localRotation=Quaternion.identity;characterAnimator=body.GetComponentInChildren<Animator>();if(characterAnimator)characterAnimator.applyRootMotion=false;}else{figure=new RunnerFigure(art,player);body=figure.Root;} citadel=art.BuildCitadel(world);
  if(!cam){var c=new GameObject("Runner camera");cam=c.AddComponent<Camera>();cam.fieldOfView=65;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=new Color(.65f,.78f,.87f);
  var l=new GameObject("Sun").AddComponent<Light>();l.type=LightType.Directional;l.intensity=1.25f;l.color=new Color(1,.87f,.70f);l.shadows=LightShadows.Soft;RenderSettings.ambientLight=new Color(.58f,.58f,.58f);RenderSettings.fog=true;RenderSettings.fogColor=cam.backgroundColor;RenderSettings.fogMode=FogMode.Linear;RenderSettings.fogStartDistance=35;RenderSettings.fogEndDistance=115;l.transform.rotation=Quaternion.Euler(45,-35,0);}
  for(int i=0;i<6;i++) SpawnTile();
@@ -56,7 +56,7 @@ public sealed class RunnerGame : MonoBehaviour {
  if(jumpY>0||vertical>0){vertical-=24*dt;jumpY=Mathf.Max(0,jumpY+vertical*dt);if(jumpY==0)vertical=0;}
  slide=Mathf.Max(0,slide-dt);
  player.position=new Vector3(Mathf.MoveTowards(player.position.x,(lane-1)*LaneWidth,12*dt),jumpY,distance);
- figure.Pose(distance,slide>0,jumpY>0);
+ if(figure!=null)figure.Pose(distance,slide>0,jumpY>0);else if(characterAnimator){foreach(var p in characterAnimator.parameters){if(p.name=="Speed"&&p.type==AnimatorControllerParameterType.Float)characterAnimator.SetFloat(p.name,speed);if(p.name=="Slide"&&p.type==AnimatorControllerParameterType.Bool)characterAnimator.SetBool(p.name,slide>0);if(p.name=="Jump"&&p.type==AnimatorControllerParameterType.Bool)characterAnimator.SetBool(p.name,jumpY>0);}}
  for(int i=pickups.Count-1;i>=0;i--){var t=pickups[i].t;if(!t||t.position.z<distance-3){pickups.RemoveAt(i);continue;}if(Mathf.Abs(t.position.z-distance)<.7f&&Mathf.Abs(t.position.x-player.position.x)<.65f&&jumpY<1.2f){coins++;Destroy(t.gameObject);pickups.RemoveAt(i);}}
  for(int i=obstacles.Count-1;i>=0;i--){var o=obstacles[i];if(!o.t||o.t.position.z<distance-3){obstacles.RemoveAt(i);continue;}if(Mathf.Abs(o.t.position.z-distance)<.75f&&Mathf.Abs(o.t.position.x-player.position.x)<1f&&(o.overhead?slide<=0:jumpY<1.15f)){ended=true;best=Mathf.Max(best,Score);PlayerPrefs.SetInt("HaraRunBest",best);PlayerPrefs.Save();break;}}
  while(nextZ-distance<120)SpawnTile();
@@ -67,7 +67,7 @@ public sealed class RunnerGame : MonoBehaviour {
  void Move(int d){lane=Mathf.Clamp(lane+d,0,2);}
  void Jump(){if(jumpY<=0&&slide<=0)vertical=10;}
  void Slide(){if(jumpY<=0)slide=.85f;}
- void Follow(bool snap){var target=new Vector3(player.position.x*.45f,4.5f,distance-7);cam.transform.position=snap?target:Vector3.Lerp(cam.transform.position,target,1-Mathf.Exp(-12*Time.deltaTime));cam.transform.LookAt(new Vector3(player.position.x*.25f,1.4f,distance+8));}
+ void Follow(bool snap){if(citadel)citadel.position=new Vector3(0,0,distance+94);var target=new Vector3(player.position.x*.45f,4.5f,distance-7);cam.transform.position=snap?target:Vector3.Lerp(cam.transform.position,target,1-Mathf.Exp(-12*Time.deltaTime));cam.transform.LookAt(new Vector3(player.position.x*.25f,1.4f,distance+8));}
  void OnGUI(){float s=Mathf.Min(Screen.width/480f,Screen.height/800f);GUI.matrix=Matrix4x4.TRS(Vector3.zero,Quaternion.identity,new Vector3(s,s,1));float w=Screen.width/s,h=Screen.height/s;GUI.skin.label.fontSize=22;GUI.skin.button.fontSize=20;GUI.Label(new Rect(16,12,w-100,36),"Score: "+Score+"   Lira: "+coins);if(GUI.Button(new Rect(w-80,12,64,40),paused?"Play":"II"))paused=!paused;if(ended||paused){GUI.Box(new Rect(w/2-150,h/2-90,300,180),ended?"Run ended":"Paused");GUI.Label(new Rect(w/2-130,h/2-50,260,40),"Score: "+Score+"   Best: "+best);if(GUI.Button(new Rect(w/2-110,h/2+10,220,50),ended?"Restart":"Resume")){if(ended)Setup();else paused=false;}}}
  void OnDestroy(){art?.Dispose();foreach(var m in materials.Values)if(m)Destroy(m);}
  }}

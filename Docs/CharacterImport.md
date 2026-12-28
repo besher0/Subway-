@@ -1,0 +1,2 @@
+# Character pipeline
+Import a licensed humanoid FBX and its textures. Set Rig to Humanoid and create an Animator Controller with Speed (float), Jump (bool), Slide (bool). Assign the prefab to RunnerGame.characterPrefab in the generated scene inspector. Root motion is disabled; the runner controls movement. Model should face +Z and have feet at origin. Original procedural character remains the fallback. No actor likeness or external asset is bundled.
