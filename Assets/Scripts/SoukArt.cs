@@ -9,7 +9,7 @@ public sealed class SoukArt : IDisposable {
  public MarketGeometry Geometry{get;}=new MarketGeometry();
  public Material Mat(string key,Color color,bool stone=false){
  if(mats.TryGetValue(key,out var m))return m;
- m=new Material(Shader.Find("Standard"));m.color=color;m.SetFloat("_Glossiness",.12f);
+ m=new Material(Shader.Find("Standard")){name=key};m.color=color;m.SetFloat("_Glossiness",.12f);
  if(stone||key=="cedar"||key=="rug"||key=="canvas"||key.StartsWith("linen")||key.StartsWith("sirwal")||key.StartsWith("vest")){
  var tex=SurfaceTextures.Create(key,stone,out var normal);m.mainTexture=tex;textures.Add(tex);m.SetTexture("_BumpMap",normal);m.EnableKeyword("_NORMALMAP");m.SetFloat("_BumpScale",stone?.45f:.20f);textures.Add(normal);
  m.mainTextureScale=key=="paving"?new Vector2(4,12):stone?new Vector2(2,2):Vector2.one;
@@ -83,6 +83,7 @@ public sealed class SoukArt : IDisposable {
   }
  }
  // The world alternates between covered limestone passages and open-air lanes.
+ BuildVignette(root,index,wood,cream,terracotta,brass,green,iron,red);
  if(index%4==0||index%4==1){
   for(int j=0;j<3;j++){
    float z=4+j*8;
@@ -100,14 +101,58 @@ public sealed class SoukArt : IDisposable {
   for(int side=-1;side<=1;side+=2)Box(root,"Roof edge",new Vector3(side*5.3f,5.8f,12),new Vector3(2.55f,.13f,24),roof);
  }
  }
+ // District-specific still-life props placed along the sides, never in the three running lanes.
+ void BuildVignette(Transform root,int index,Material wood,Material cream,Material clay,Material brass,Material green,Material iron,Material red){
+  int type=index%4;
+  for(int side=-1;side<=1;side+=2){
+   float x=side*3.86f,z=side<0?5.8f:18.1f;
+   if(type==0){
+    var spice1=Mat("turmeric",new Color(.74f,.46f,.10f));var spice2=Mat("sumac",new Color(.51f,.20f,.15f));
+    for(int k=0;k<3;k++){
+     Vector3 p=new Vector3(x,.16f,z+k*.62f);
+     Geometry.Profile(root,"Woven spice basket",p,"basket",new[]{new Vector3(0,.15f,.15f),new Vector3(.10f,.20f,.20f),new Vector3(.43f,.23f,.23f),new Vector3(.46f,.25f,.25f)},wood,16);
+     Part(root,"Mounded spice",PrimitiveType.Sphere,p+Vector3.up*.43f,new Vector3(.40f,.17f,.40f),k==0?spice1:k==1?spice2:green);
+    }
+   }else if(type==1){
+    brass.SetFloat("_Metallic",.60f);brass.SetFloat("_Glossiness",.42f);
+    Box(root,"Coppersmith shelf",new Vector3(x,.78f,z+.45f),new Vector3(.47f,.10f,1.67f),wood);
+    for(int k=0;k<3;k++){
+     Vector3 p=new Vector3(x,.83f,z+k*.43f);
+     Geometry.Profile(root,"Hammered copper pot",p,"copper pot",new[]{new Vector3(0,.11f,.11f),new Vector3(.08f,.18f,.18f),new Vector3(.30f,.20f,.20f),new Vector3(.39f,.10f,.10f),new Vector3(.42f,.12f,.12f)},brass,16);
+    }
+    Part(root,"Large copper tray",PrimitiveType.Cylinder,new Vector3(side*3.98f,1.83f,z+.5f),new Vector3(.65f,.04f,.65f),brass).localRotation=Quaternion.Euler(0,0,90);
+   }else if(type==2){
+    Box(root,"Fruit display",new Vector3(x,.62f,z+.35f),new Vector3(.49f,.93f,1.44f),wood);
+    for(int k=0;k<5;k++)for(int j=0;j<2;j++)Part(root,"Seasonal fruit",PrimitiveType.Sphere,new Vector3(x+(j-.5f)*.18f,1.13f,z-.22f+k*.25f),new Vector3(.19f,.18f,.19f),k<2?green:clay);
+   }else{
+    for(int k=0;k<3;k++){
+     Vector3 p=new Vector3(x,.16f,z+k*.55f);
+     Geometry.Profile(root,"Tall aleppo pottery",p,"pottery",new[]{new Vector3(0,.12f,.12f),new Vector3(.10f,.21f,.21f),new Vector3(.45f,.23f,.23f),new Vector3(.64f,.13f,.13f),new Vector3(.70f,.16f,.16f)},k==1?red:clay,18);
+    }
+   }
+  }
+ }
  public Transform BuildCitadel(Transform parent){
- var root=new GameObject("Aleppo inspired citadel skyline").transform;root.SetParent(parent,false);
- var stone=Mat("fortress",new Color(.65f,.55f,.42f),true);
- Part(root,"Citadel mound",PrimitiveType.Sphere,new Vector3(0,-7,0),new Vector3(48,28,38),stone);
- Box(root,"Fortified wall",new Vector3(0,10,0),new Vector3(30,8,7),stone);
- for(int i=-4;i<=4;i++){Box(root,"Battlement",new Vector3(i*3.2f,15,0),new Vector3(1.7f,2,7),stone);}
- for(int i=-1;i<=1;i+=2){Box(root,"Gate tower",new Vector3(i*5,12,-4),new Vector3(5,13,6),stone);for(int j=-1;j<=1;j++)Box(root,"Tower merlon",new Vector3(i*5+j*1.5f,19,-4),new Vector3(.8f,1.5f,6),stone);}
- return root;
+  var root=new GameObject("Aleppo inspired citadel skyline").transform;root.SetParent(parent,false);
+  var stone=Mat("fortress",new Color(.77f,.66f,.50f),true);var mound=Mat("citadel slope",new Color(.63f,.55f,.42f),true);
+  var trim=Mat("fortress trim",new Color(.86f,.76f,.58f),true);var dark=Mat("gate shadow",new Color(.15f,.13f,.10f));
+  Geometry.Profile(root,"Terraced citadel mound",new Vector3(0,-6,0),"citadel hill",new[]{new Vector3(0,27,19),new Vector3(3,25,18),new Vector3(8,21,15),new Vector3(13,17,12),new Vector3(15,15,11)},mound,48);
+  for(int side=-1;side<=1;side+=2){
+   Box(root,"Citadel curtain wall",new Vector3(side*9.5f,12.7f,0),new Vector3(12.8f,7.4f,6.2f),stone);
+   Box(root,"Wall coping",new Vector3(side*9.5f,16.3f,0),new Vector3(13.1f,.42f,6.5f),trim);
+   for(int i=0;i<5;i++)Box(root,"Wall battlement",new Vector3(side*(4.2f+i*2.35f),17.0f,-2.62f),new Vector3(1.3f,1.15f,1),trim);
+   Box(root,"Entrance tower",new Vector3(side*3.8f,14,-3.3f),new Vector3(3.2f,10.3f,4.0f),stone);
+   Box(root,"Tower cornice",new Vector3(side*3.8f,19.1f,-3.3f),new Vector3(3.55f,.4f,4.3f),trim);
+   for(int j=-1;j<=1;j++)Box(root,"Tower merlon",new Vector3(side*3.8f+j*1.1f,19.78f,-4.95f),new Vector3(.63f,1.1f,.7f),stone);
+   Box(root,"Arrow slit",new Vector3(side*3.8f,15.2f,-5.32f),new Vector3(.26f,1.6f,.06f),dark);
+   Box(root,"Corner bastion",new Vector3(side*15.3f,12.9f,-1.7f),new Vector3(3.8f,8.2f,5.0f),stone);
+  }
+  Box(root,"Gate recess",new Vector3(0,12.30f,-3.5f),new Vector3(4.5f,5.7f,.28f),dark);
+  Box(root,"Gate upper wall",new Vector3(0,16.25f,-2.8f),new Vector3(4.6f,2.4f,3.8f),stone);
+  Geometry.Arch(root,"Fortified entrance arch",new Vector3(0,13.50f,-5.32f),Quaternion.identity,1.85f,1.75f,.5f,.75f,17,trim);
+  for(int j=-1;j<=1;j+=2)Box(root,"Gate jamb",new Vector3(j*2.08f,11.8f,-5.32f),new Vector3(.48f,3.4f,.76f),trim);
+  var bridge=Box(root,"Raised approach bridge",new Vector3(0,4.4f,-14.5f),new Vector3(3.8f,1.05f,17.5f),stone);bridge.localRotation=Quaternion.Euler(-28,0,0);
+  return root;
  }
  public void DecorateCrate(Transform crate){var m=Mat("crate trim",new Color(.23f,.13f,.06f));for(int i=-1;i<=1;i+=2)Box(crate,"Crate brace",new Vector3(i*.38f,0,-.51f),new Vector3(.12f,1,.04f),m);}
  public void DecorateBarrier(Transform barrier){
