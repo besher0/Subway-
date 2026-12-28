@@ -57,9 +57,9 @@ public sealed class SoukArt : IDisposable {
 }
 public sealed class RunnerFigure {
  public Transform Root{get;} readonly Transform[] arms=new Transform[2],legs=new Transform[2];
- public RunnerFigure(SoukArt a,Transform parent){
+ public RunnerFigure(SoukArt a,Transform parent,int variant=0){
  Root=new GameObject("Traditional Syrian runner").transform;Root.SetParent(parent,false);
- var skin=a.Mat("skin",new Color(.68f,.43f,.28f));var vest=a.Mat("vest",new Color(.11f,.10f,.09f));var shirt=a.Mat("shirt",new Color(.78f,.73f,.62f));var pants=a.Mat("pants",new Color(.16f,.15f,.14f));var sash=a.Mat("sash",new Color(.55f,.23f,.10f));
+ var skin=a.Mat("skin",new Color(.68f,.43f,.28f));var vest=a.Mat("vest"+variant,variant==1?new Color(.32f,.13f,.07f):variant==2?new Color(.15f,.24f,.20f):new Color(.11f,.10f,.09f));var shirt=a.Mat("shirt",new Color(.78f,.73f,.62f));var pants=a.Mat("pants",new Color(.16f,.15f,.14f));var sash=a.Mat("sash",new Color(.55f,.23f,.10f));
  a.Part(Root,"Vest",PrimitiveType.Capsule,new Vector3(0,1.28f,0),new Vector3(.55f,.38f,.32f),vest);
  a.Part(Root,"Waist sash",PrimitiveType.Cylinder,new Vector3(0,.99f,0),new Vector3(.51f,.08f,.34f),sash);
  a.Part(Root,"Head",PrimitiveType.Sphere,new Vector3(0,1.77f,0),new Vector3(.28f,.34f,.28f),skin);
