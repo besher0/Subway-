@@ -1,2 +1,16 @@
 # Hara Run
-Unity 6 (6000.0 LTS) playable prototype. Open repository root in Unity Hub. After import, select Hara Run > Create Prototype Scene, then Play. Arrow keys or WASD, or touch swipes. R restarts; Escape pauses. Use File > Build Profiles > Android after installing Android support. Generated scene uses placeholder geometry and Built-in rendering for reliable bootstrap; URP and licensed semi-realistic assets are future work. Compilation and device tests pending.
+
+Original Syria/Aleppo-inspired endless runner. Unity 6 (6000.0 LTS), Built-in render pipeline.
+
+## First launch
+1. Open the repository root in Unity Hub.
+2. Install the Unity Editor version from `ProjectSettings/ProjectVersion.txt` and Android Build Support if targeting Android.
+3. After import, run **Hara Run > Validate Prototype Assets** and check Console.
+4. Choose **Hara Run > Create Prototype Scene**, then Play.
+5. Arrow keys / WASD or touch swipes. R restarts; Escape pauses.
+
+The prototype includes original semi-realistic menu art, procedural limestone streets and arches, repeatable albedo and normal maps, articulated fallback characters, reusable scenery tiles, deterministic obstacle rows, and roadside residents with configurable voice clips and Arabic subtitles.
+
+**Cast:** The menu's Cast view includes two credited real photographs for reference. Genuine likeness 3D models and actor recordings are not included. See [cast and audio integration](Docs/CastAndVoices.md) and [art catalog](Docs/ArtCatalog.md).
+
+File > Build Profiles > Android after installing Android support. Compilation, visual quality, Arabic rendering, and device performance must still be verified in Unity; this is not a finished production build.

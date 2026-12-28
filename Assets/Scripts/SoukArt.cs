@@ -6,10 +6,15 @@ namespace HaraRun {
 public sealed class SoukArt : IDisposable {
  readonly Dictionary<string,Material> mats=new Dictionary<string,Material>();
  readonly List<Texture2D> textures=new List<Texture2D>();
+ public MarketGeometry Geometry{get;}=new MarketGeometry();
  public Material Mat(string key,Color color,bool stone=false){
  if(mats.TryGetValue(key,out var m))return m;
  m=new Material(Shader.Find("Standard"));m.color=color;m.SetFloat("_Glossiness",.12f);
- if(stone||key=="cedar"||key=="rug"){var tex=SurfaceTextures.Create(key,stone);m.mainTexture=tex;textures.Add(tex);m.mainTextureScale=key=="paving"?new Vector2(4,12):stone?new Vector2(2,2):Vector2.one;}
+ if(stone||key=="cedar"||key=="rug"||key=="canvas"||key.StartsWith("linen")||key.StartsWith("sirwal")||key.StartsWith("vest")){
+ var tex=SurfaceTextures.Create(key,stone,out var normal);m.mainTexture=tex;textures.Add(tex);m.SetTexture("_BumpMap",normal);m.EnableKeyword("_NORMALMAP");m.SetFloat("_BumpScale",stone?.45f:.20f);textures.Add(normal);
+ m.mainTextureScale=key=="paving"?new Vector2(4,12):stone?new Vector2(2,2):Vector2.one;
+ m.SetTextureScale("_BumpMap",m.mainTextureScale);
+ }
  mats.Add(key,m);return m;
  }
  public Transform Part(Transform parent,string name,PrimitiveType type,Vector3 pos,Vector3 scale,Material m){
@@ -18,29 +23,82 @@ public sealed class SoukArt : IDisposable {
  }
  Transform Box(Transform p,string n,Vector3 v,Vector3 s,Material m)=>Part(p,n,PrimitiveType.Cube,v,s,m);
  public void BuildStreet(Transform root,int index){
- var stone=Mat("limestone",new Color(.77f,.67f,.52f),true);var paving=Mat("paving",new Color(.57f,.55f,.49f),true);
- var wood=Mat("cedar",new Color(.31f,.17f,.08f));var brass=Mat("brass",new Color(.65f,.43f,.14f));var dark=Mat("recess",new Color(.12f,.09f,.06f));
- var red=Mat("rug",new Color(.53f,.12f,.09f));var cream=Mat("canvas",new Color(.83f,.72f,.52f));var green=Mat("produce",new Color(.34f,.49f,.12f));
- var rng=new Random(index+341);var terracotta=Mat("terracotta",new Color(.56f,.29f,.15f));var iron=Mat("iron",new Color(.12f,.13f,.12f));
- Box(root,"Paved street",new Vector3(0,-.22f,12),new Vector3(8,.44f,24),paving);
- for(int side=-1;side<=1;side+=2)for(int j=0;j<4;j++){
- float z=3+j*6;float h=5+(float)rng.NextDouble()*1.3f;
- Box(root,"Limestone facade",new Vector3(side*5.3f,h/2,z),new Vector3(2.4f,h,5.9f),stone);
- Box(root,"Cornice",new Vector3(side*4.03f,h-.3f,z),new Vector3(.32f,.22f,5.9f),stone);
- Box(root,"Recessed shop",new Vector3(side*4.06f,1.25f,z),new Vector3(.15f,2.5f,2.6f),dark);
- for(int k=0;k<7;k++)Box(root,"Door plank",new Vector3(side*3.96f,1.15f,z-1.05f+k*.32f),new Vector3(.12f,2.3f,.29f),wood);
- Box(root,"Door crossbar",new Vector3(side*3.88f,1.1f,z),new Vector3(.08f,.13f,2.3f),iron);Box(root,"Lintel",new Vector3(side*3.94f,2.55f,z),new Vector3(.4f,.35f,3),stone);
- Box(root,"Awning",new Vector3(side*3.75f,2.85f,z),new Vector3(.65f,.12f,3.6f),j%2==0?red:cream);
- Box(root,"Upper window",new Vector3(side*4.05f,4,z),new Vector3(.13f,1.1f,.8f),dark);for(int b=-1;b<=1;b++)Box(root,"Window grille",new Vector3(side*3.96f,4,z+b*.23f),new Vector3(.08f,1.05f,.045f),iron);Box(root,"Window sill",new Vector3(side*3.93f,3.4f,z),new Vector3(.32f,.15f,1.05f),stone);if((j+index)%3==0){Part(root,"Clay pot",PrimitiveType.Sphere,new Vector3(side*3.65f,.32f,z-1.5f),new Vector3(.48f,.64f,.48f),terracotta);Part(root,"Leaves",PrimitiveType.Sphere,new Vector3(side*3.65f,.85f,z-1.5f),new Vector3(.55f,.65f,.55f),green);}
- if(j%2==0){Box(root,"Merchant stand",new Vector3(side*3.75f,.55f,z+1.7f),new Vector3(.65f,1.1f,1.4f),wood);
- for(int k=0;k<5;k++)Part(root,"Fruit",PrimitiveType.Sphere,new Vector3(side*3.75f,1.16f,z+1.2f+k*.23f),Vector3.one*.22f,k%2==0?green:red);}
- var lamp=Part(root,"Brass lantern",PrimitiveType.Cylinder,new Vector3(side*3.7f,2.55f,z-1.8f),new Vector3(.22f,.24f,.22f),brass);
- Box(root,"Hanging rug",new Vector3(side*3.92f,1.55f,z-2.1f),new Vector3(.08f,1.7f,.8f),red);
+ var stone=Mat("limestone",new Color(.83f,.73f,.58f),true);var cut=Mat("cut stone",new Color(.92f,.81f,.65f),true);
+ var paving=Mat("paving",new Color(.69f,.64f,.55f),true);var curb=Mat("curb",new Color(.64f,.57f,.44f),true);
+ var wood=Mat("cedar",new Color(.49f,.31f,.18f));var brass=Mat("brass",new Color(.72f,.48f,.19f));var dark=Mat("recess",new Color(.105f,.084f,.064f));
+ var red=Mat("rug",new Color(.65f,.20f,.14f));var cream=Mat("canvas",new Color(.90f,.83f,.66f));var green=Mat("produce",new Color(.39f,.48f,.18f));
+ var rng=new Random(index+341);var terracotta=Mat("terracotta",new Color(.60f,.34f,.20f));var iron=Mat("iron",new Color(.15f,.15f,.13f));var amber=Mat("lantern glass",new Color(.98f,.77f,.35f));
+ var olive=Mat("olive",new Color(.36f,.42f,.18f));var roof=Mat("roof tile",new Color(.49f,.31f,.21f),true);
+ // Road geometry is flush at Y=0, including tile seams. Sidewalks stay outside all three lanes.
+ Box(root,"Worn stone paving",new Vector3(0,-.20f,12),new Vector3(8.15f,.40f,24),paving);
+ for(int side=-1;side<=1;side+=2){
+  Box(root,"Raised limestone sidewalk",new Vector3(side*3.86f,.08f,12),new Vector3(.68f,.16f,24),curb);
+  for(int j=0;j<4;j++){
+   float z=3+j*6,h=5.1f+(float)rng.NextDouble()*1.25f;bool open=(j+index+side+2)%3==0;
+   // Actual openings: facade is assembled around the shop instead of painting a dark panel over a solid wall.
+   Box(root,"Upper limestone masonry",new Vector3(side*5.25f,(h+2.85f)*.5f,z),new Vector3(2.4f,h-2.85f,5.98f),stone);
+   for(int sign=-1;sign<=1;sign+=2)Box(root,"Shop masonry pier",new Vector3(side*5.25f,1.425f,z+sign*2.15f),new Vector3(2.4f,2.85f,1.7f),stone);
+   Box(root,"Shop recess back",new Vector3(side*5.04f,1.42f,z),new Vector3(.22f,2.84f,2.60f),dark);
+   Geometry.Arch(root,"Carved stone shop arch",new Vector3(side*4.02f,2.00f,z),Quaternion.Euler(0,90,0),1.26f,.64f,.24f,.38f,13,cut);
+   Box(root,"Carved cornice",new Vector3(side*4.02f,h-.27f,z),new Vector3(.43f,.23f,6f),cut);
+   Box(root,"Stone plinth",new Vector3(side*4.02f,.22f,z),new Vector3(.22f,.40f,5.98f),curb);
+   for(int sign=-1;sign<=1;sign+=2){
+    Box(root,"Shop stone jamb",new Vector3(side*4.03f,1.07f,z+sign*1.38f),new Vector3(.35f,2.14f,.25f),cut);
+    Box(root,"Jamb impost",new Vector3(side*4f,2.02f,z+sign*1.38f),new Vector3(.45f,.13f,.42f),cut);
+   }
+   if(!open){
+    for(int k=0;k<8;k++)Box(root,"Cedar shutter board",new Vector3(side*4.79f,1.02f,z-1.08f+k*.31f),new Vector3(.13f,2.04f,.30f),wood);
+    for(int sign=-1;sign<=1;sign+=2)Box(root,"Shutter iron strap",new Vector3(side*4.70f,1.08f+sign*.57f,z),new Vector3(.08f,.095f,2.48f),iron);
+   }else{
+    Box(root,"Market counter",new Vector3(side*4.64f,.72f,z),new Vector3(.61f,1.12f,2.24f),wood);
+    Box(root,"Counter top",new Vector3(side*4.56f,1.31f,z),new Vector3(.84f,.10f,2.38f),wood);
+    for(int k=0;k<5;k++)Part(root,"Produce bowl",PrimitiveType.Sphere,new Vector3(side*4.53f,1.40f,z-0.8f+k*.4f),new Vector3(.30f,.22f,.30f),k%2==0?green:terracotta);
+   }
+   // Timber windows, reveals and shutters.
+   for(int sign=-1;sign<=1;sign+=2){
+    float wz=z+sign*1.12f;
+    Box(root,"Recessed upper window",new Vector3(side*4.025f,3.98f,wz),new Vector3(.07f,1.05f,.75f),dark);
+    for(int b=-1;b<=1;b++)Box(root,"Window iron grille",new Vector3(side*3.97f,3.96f,wz+b*.21f),new Vector3(.045f,1f,.04f),iron);
+    Box(root,"Window transom",new Vector3(side*3.965f,4.0f,wz),new Vector3(.045f,.055f,.76f),iron);
+    Box(root,"Projecting window sill",new Vector3(side*3.96f,3.4f,wz),new Vector3(.36f,.15f,.99f),cut);
+   }
+   if((j+index)%2==0){
+    var awning=Box(root,"Sloped canvas awning",new Vector3(side*3.82f,2.80f,z),new Vector3(.82f,.06f,3.30f),j%2==0?cream:red);awning.localRotation=Quaternion.Euler(0,0,side*14);
+    for(int sign=-1;sign<=1;sign+=2){Box(root,"Awning bracket",new Vector3(side*3.87f,2.65f,z+sign*1.5f),new Vector3(.72f,.055f,.055f),wood);}
+    Box(root,"Canvas valance",new Vector3(side*3.44f,2.65f,z),new Vector3(.055f,.20f,3.30f),j%2==0?cream:red);
+   }else{
+    Box(root,"Woven rug",new Vector3(side*3.96f,1.48f,z+2.15f),new Vector3(.065f,1.78f,1.02f),red);
+    Box(root,"Rug wooden bar",new Vector3(side*3.96f,2.4f,z+2.15f),new Vector3(.15f,.075f,1.16f),wood);
+   }
+   if((j+index)%3==0){
+    Geometry.Profile(root,"Handmade clay jar",new Vector3(side*3.79f,.16f,z-2.0f),"jar",new[]{new Vector3(0,.14f,.14f),new Vector3(.12f,.25f,.25f),new Vector3(.38f,.25f,.25f),new Vector3(.54f,.12f,.12f),new Vector3(.65f,.12f,.12f),new Vector3(.68f,.15f,.15f)},terracotta);
+    if(j%2==0){Part(root,"Olive foliage",PrimitiveType.Sphere,new Vector3(side*3.79f,.99f,z-2.0f),new Vector3(.50f,.60f,.48f),olive);}
+   }
+   var l=new Vector3(side*3.76f,2.37f,z-1.83f);
+   Box(root,"Lantern hanger",l+new Vector3(side*.16f,.34f,0),new Vector3(.38f,.045f,.05f),iron);
+   Part(root,"Lantern glass",PrimitiveType.Cylinder,l,new Vector3(.22f,.16f,.22f),amber);
+   Part(root,"Lantern cap",PrimitiveType.Cylinder,l+Vector3.up*.18f,new Vector3(.30f,.035f,.30f),brass);
+   Part(root,"Lantern foot",PrimitiveType.Cylinder,l-Vector3.up*.18f,new Vector3(.26f,.035f,.26f),brass);
+   for(int k=0;k<4;k++){float t=k*Mathf.PI/2;Box(root,"Lantern frame",l+new Vector3(Mathf.Cos(t)*.105f,0,Mathf.Sin(t)*.105f),new Vector3(.025f,.35f,.025f),brass);}
+  }
  }
- if(index%3==1){for(int side=-1;side<=1;side+=2){var cart=new GameObject("Merchant cart").transform;cart.SetParent(root,false);cart.localPosition=new Vector3(side*3.5f,0,9);Box(cart,"Cart bed",new Vector3(0,.7f,0),new Vector3(.75f,.25f,1.7f),wood);for(int j=-1;j<=1;j+=2){var wheel=Part(cart,"Wood wheel",PrimitiveType.Cylinder,new Vector3(j*.42f,.38f,0),new Vector3(.7f,.09f,.7f),wood);wheel.localRotation=Quaternion.Euler(0,0,90);}for(int j=0;j<3;j++)Part(cart,"Flour sack",PrimitiveType.Sphere,new Vector3(0,.95f,-.5f+j*.5f),new Vector3(.55f,.6f,.45f),cream);}}
- if(index%4==3){for(int side=-1;side<=1;side+=2){for(int k=0;k<3;k++){var jar=Part(root,"Olive oil jar",PrimitiveType.Sphere,new Vector3(side*3.7f,.45f,4+k*1.2f),new Vector3(.55f,.9f,.55f),red);Part(root,"Jar neck",PrimitiveType.Cylinder,new Vector3(side*3.7f,.92f,4+k*1.2f),new Vector3(.28f,.12f,.28f),red);}}}
- if(index%2==0){for(int side=-1;side<=1;side+=2)Box(root,"Arch pier",new Vector3(side*3.95f,2.3f,12),new Vector3(.65f,4.6f,.8f),stone);
- for(int k=0;k<13;k++){float a=Mathf.PI*k/12;var b=Box(root,"Arch voussoir",new Vector3(Mathf.Cos(a)*3.95f,4.6f+Mathf.Sin(a)*2.2f,12),new Vector3(.8f,.65f,.8f),stone);b.localRotation=Quaternion.Euler(0,0,a*Mathf.Rad2Deg-90);}}
+ // The world alternates between covered limestone passages and open-air lanes.
+ if(index%4==0||index%4==1){
+  for(int j=0;j<3;j++){
+   float z=4+j*8;
+   for(int side=-1;side<=1;side+=2){
+    Box(root,"Vault pier",new Vector3(side*3.98f,2.18f,z),new Vector3(.44f,4.36f,.78f),cut);
+    Box(root,"Vault capital",new Vector3(side*3.97f,4.31f,z),new Vector3(.62f,.22f,1.02f),cut);
+   }
+   Geometry.Arch(root,"Limestone barrel vault rib",new Vector3(0,4.35f,z),Quaternion.identity,3.98f,2.42f,.49f,index%4==0?1.05f:2.20f,21,cut);
+  }
+  if(index%4==1){
+    // Wide overhead fabric strips leave shafts of light between the arch structures.
+    for(int j=0;j<2;j++){var shade=Box(root,"Market shade cloth",new Vector3(0,5.77f,8+j*8),new Vector3(7.7f,.08f,3.5f),cream);shade.localRotation=Quaternion.Euler(0,0,(j==0?1:-1)*3);}
+  }
+ }else{
+  for(int side=-1;side<=1;side+=2)Box(root,"Roof edge",new Vector3(side*5.3f,5.8f,12),new Vector3(2.55f,.13f,24),roof);
+ }
  }
  public Transform BuildCitadel(Transform parent){
  var root=new GameObject("Aleppo inspired citadel skyline").transform;root.SetParent(parent,false);
@@ -52,24 +110,15 @@ public sealed class SoukArt : IDisposable {
  return root;
  }
  public void DecorateCrate(Transform crate){var m=Mat("crate trim",new Color(.23f,.13f,.06f));for(int i=-1;i<=1;i+=2)Box(crate,"Crate brace",new Vector3(i*.38f,0,-.51f),new Vector3(.12f,1,.04f),m);}
- public void Dispose(){foreach(var m in mats.Values)UnityEngine.Object.Destroy(m);foreach(var t in textures)UnityEngine.Object.Destroy(t);}
-}
-public sealed class RunnerFigure {
- public Transform Root{get;} readonly Transform[] arms=new Transform[2],legs=new Transform[2];
- public RunnerFigure(SoukArt a,Transform parent,int variant=0){
- Root=new GameObject("Traditional Syrian runner").transform;Root.SetParent(parent,false);
- var skin=a.Mat("skin",new Color(.68f,.43f,.28f));var vest=a.Mat("vest"+variant,variant==1?new Color(.32f,.13f,.07f):variant==2?new Color(.15f,.24f,.20f):new Color(.11f,.10f,.09f));var shirt=a.Mat("shirt",new Color(.78f,.73f,.62f));var pants=a.Mat("pants",new Color(.16f,.15f,.14f));var sash=a.Mat("sash",new Color(.55f,.23f,.10f));
- a.Part(Root,"Vest",PrimitiveType.Capsule,new Vector3(0,1.28f,0),new Vector3(.55f,.38f,.32f),vest);
- a.Part(Root,"Waist sash",PrimitiveType.Cylinder,new Vector3(0,.99f,0),new Vector3(.51f,.08f,.34f),sash);
- a.Part(Root,"Head",PrimitiveType.Sphere,new Vector3(0,1.77f,0),new Vector3(.28f,.34f,.28f),skin);
- a.Part(Root,"Head wrap",PrimitiveType.Sphere,new Vector3(0,1.88f,-.025f),new Vector3(.31f,.19f,.32f),vest);
- for(int i=0;i<2;i++){int sign=i==0?-1:1;arms[i]=new GameObject("Shoulder").transform;arms[i].SetParent(Root,false);arms[i].localPosition=new Vector3(sign*.31f,1.48f,0);
- a.Part(arms[i],"Sleeve",PrimitiveType.Capsule,new Vector3(0,-.17f,0),new Vector3(.16f,.19f,.16f),shirt);
- a.Part(arms[i],"Forearm",PrimitiveType.Capsule,new Vector3(0,-.37f,.05f),new Vector3(.12f,.14f,.12f),skin);
- legs[i]=new GameObject("Hip").transform;legs[i].SetParent(Root,false);legs[i].localPosition=new Vector3(sign*.15f,.94f,0);
- a.Part(legs[i],"Sirwal",PrimitiveType.Capsule,new Vector3(0,-.34f,0),new Vector3(.27f,.38f,.26f),pants);
- a.Part(legs[i],"Boot",PrimitiveType.Cube,new Vector3(0,-.81f,.07f),new Vector3(.18f,.23f,.31f),vest);}
+ public void DecorateBarrier(Transform barrier){
+  var trim=Mat("crate trim",new Color(.23f,.13f,.06f));var iron=Mat("iron",new Color(.15f,.15f,.13f));
+  for(int side=-1;side<=1;side+=2){Box(barrier,"Iron band",new Vector3(side*.32f,0,-.52f),new Vector3(.075f,1.04f,.04f),iron);Box(barrier,"Upper bracket",new Vector3(side*.44f,.60f,0),new Vector3(.06f,.22f,.65f),trim);}
  }
- public void Pose(float distance,bool slide,bool jump){Root.localScale=slide?new Vector3(1,.42f,1):Vector3.one;Root.localRotation=Quaternion.Euler(slide?35:8,0,0);float swing=jump?20:Mathf.Sin(distance*2.8f)*42;for(int i=0;i<2;i++){float a=i==0?swing:-swing;arms[i].localRotation=Quaternion.Euler(a,0,0);legs[i].localRotation=Quaternion.Euler(-a,0,0);}}
+ public void DecorateCoin(Transform coin){
+  var gold=Mat("coin rim",new Color(.92f,.63f,.18f));gold.SetFloat("_Metallic",.62f);gold.SetFloat("_Glossiness",.42f);
+  Part(coin,"Raised lira face",PrimitiveType.Cylinder,new Vector3(0,1.03f,0),new Vector3(.78f,.07f,.78f),gold);
+  Part(coin,"Raised lira reverse",PrimitiveType.Cylinder,new Vector3(0,-1.03f,0),new Vector3(.78f,.07f,.78f),gold);
+ }
+ public void Dispose(){foreach(var m in mats.Values)UnityEngine.Object.Destroy(m);foreach(var t in textures)UnityEngine.Object.Destroy(t);Geometry.Dispose();}
 }
 }
