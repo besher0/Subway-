@@ -7,7 +7,7 @@ public sealed class RunnerGame : MonoBehaviour {
  readonly List<Pickup> pickups=new List<Pickup>();
  readonly List<Obstacle> obstacles=new List<Obstacle>();
  readonly Dictionary<Color,Material> materials=new Dictionary<Color,Material>();
- [SerializeField] GameObject characterPrefab; Transform world,player,body,citadel; RunnerAudio audioFx; float saveTimer,stepTimer; Animator characterAnimator; Camera cam; Light sun; SoukArt art; RunnerFigure figure;
+ [SerializeField] GameObject characterPrefab; [SerializeField] ArtCatalog artCatalog; Transform world,player,body,citadel; RunnerAudio audioFx; float saveTimer,stepTimer; Animator characterAnimator; Camera cam; Light sun; SoukArt art; RunnerFigure figure;
  int lane,coins,best,wallet,selected; bool menu=true; float shield,grace,chaseGap,magnet,multiplier; int bonusScore; DailyProgress daily; RunnerFigure pursuer; readonly string[] names={"Souk Runner","Merchant","Night Guard"}; float distance,speed,vertical,jumpY,slide,nextZ; bool ended,paused;
  Vector2 touchStart; bool tracking;
  struct Pickup { public Transform t; public int kind; }
@@ -19,7 +19,7 @@ public sealed class RunnerGame : MonoBehaviour {
  world=new GameObject("Generated world").transform;
  lane=1;coins=0;distance=0;speed=8;vertical=0;jumpY=0;slide=0;nextZ=0;ended=false;paused=false;tracking=false;shield=0;magnet=0;multiplier=0;bonusScore=0;grace=0;chaseGap=4;stepTimer=0;saveTimer=0;
  player=new GameObject("Runner").transform;player.SetParent(world);
- if(art==null) art=new SoukArt(); figure=null; characterAnimator=null; if(characterPrefab){body=Instantiate(characterPrefab,player).transform;body.localPosition=Vector3.zero;body.localRotation=Quaternion.identity;characterAnimator=body.GetComponentInChildren<Animator>();if(characterAnimator)characterAnimator.applyRootMotion=false;}else{figure=new RunnerFigure(art,player,selected);body=figure.Root;} citadel=art.BuildCitadel(world);pursuer=new RunnerFigure(art,world,2);pursuer.Root.name="Market guard";
+ if(art==null) art=new SoukArt(); figure=null; characterAnimator=null; var chosen=artCatalog?artCatalog.Character(selected):null;if(!chosen)chosen=characterPrefab;if(chosen){body=Instantiate(chosen,player).transform;body.localPosition=Vector3.zero;body.localRotation=Quaternion.identity;characterAnimator=body.GetComponentInChildren<Animator>();if(characterAnimator)characterAnimator.applyRootMotion=false;}else{figure=new RunnerFigure(art,player,selected);body=figure.Root;} citadel=artCatalog&&artCatalog.citadel?Instantiate(artCatalog.citadel,world).transform:art.BuildCitadel(world);pursuer=new RunnerFigure(art,world,2);pursuer.Root.name="Market guard";
  if(!cam){var c=new GameObject("Runner camera");cam=c.AddComponent<Camera>();cam.fieldOfView=65;c.AddComponent<AudioListener>();cam.farClipPlane=140;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=new Color(.65f,.78f,.87f);
  var l=new GameObject("Sun").AddComponent<Light>();sun=l;l.type=LightType.Directional;l.intensity=1.25f;l.color=new Color(1,.87f,.70f);l.shadows=LightShadows.Soft;RenderSettings.ambientLight=new Color(.58f,.58f,.58f);RenderSettings.fog=true;RenderSettings.fogColor=cam.backgroundColor;RenderSettings.fogMode=FogMode.Linear;RenderSettings.fogStartDistance=35;RenderSettings.fogEndDistance=115;l.transform.rotation=Quaternion.Euler(45,-35,0);}
  for(int i=0;i<6;i++) SpawnTile();
@@ -33,7 +33,7 @@ public sealed class RunnerGame : MonoBehaviour {
  void SpawnTile(){
  float z=nextZ;nextZ+=TileLength;
  var root=new GameObject("Souk segment");root.transform.SetParent(world);root.transform.position=new Vector3(0,0,z);tiles.Enqueue(root);
- var wood=new Color(.38f,.23f,.12f); var scenery=new GameObject("Static scenery");scenery.transform.SetParent(root.transform,false);art.BuildStreet(scenery.transform,Mathf.RoundToInt(z/TileLength));StaticBatchingUtility.Combine(scenery);
+ var wood=new Color(.38f,.23f,.12f); var scenery=new GameObject("Static scenery");scenery.transform.SetParent(root.transform,false);int segmentIndex=Mathf.RoundToInt(z/TileLength);var prefab=artCatalog?artCatalog.Street(segmentIndex):null;if(prefab){var instance=Instantiate(prefab,scenery.transform);instance.transform.localPosition=Vector3.zero;instance.transform.localRotation=Quaternion.identity;}else art.BuildStreet(scenery.transform,segmentIndex);StaticBatchingUtility.Combine(scenery);
  for(int j=0;j<3;j++){
  float p=5+j*7;if(z==0&&j==0)continue;
  int blocked=Random.Range(0,3);bool overhead=Random.value<.35f;
