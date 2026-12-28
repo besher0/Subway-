@@ -7,7 +7,7 @@ public sealed class RunnerGame : MonoBehaviour {
  readonly List<Pickup> pickups=new List<Pickup>();
  readonly List<Obstacle> obstacles=new List<Obstacle>();
  readonly Dictionary<Color,Material> materials=new Dictionary<Color,Material>();
- Transform world,player,body; Camera cam;
+ Transform world,player,body; Camera cam; SoukArt art; RunnerFigure figure;
  int lane,coins,best; float distance,speed,vertical,jumpY,slide,nextZ; bool ended,paused;
  Vector2 touchStart; bool tracking;
  struct Pickup { public Transform t; }
@@ -19,9 +19,9 @@ public sealed class RunnerGame : MonoBehaviour {
  world=new GameObject("Generated world").transform;
  lane=1;coins=0;distance=0;speed=8;vertical=0;jumpY=0;slide=0;nextZ=0;ended=false;paused=false;tracking=false;
  player=new GameObject("Runner").transform;player.SetParent(world);
- body=Shape(PrimitiveType.Capsule,"Placeholder runner",player,new Vector3(0,1,0),new Vector3(.65f,1,.65f),new Color(.18f,.15f,.12f)).transform;
+ if(art==null) art=new SoukArt(); figure=new RunnerFigure(art,player); body=figure.Root;
  if(!cam){var c=new GameObject("Runner camera");cam=c.AddComponent<Camera>();cam.fieldOfView=65;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=new Color(.65f,.78f,.87f);
- var l=new GameObject("Sun").AddComponent<Light>();l.type=LightType.Directional;l.intensity=1.3f;l.transform.rotation=Quaternion.Euler(45,-35,0);}
+ var l=new GameObject("Sun").AddComponent<Light>();l.type=LightType.Directional;l.intensity=1.25f;l.color=new Color(1,.87f,.70f);l.shadows=LightShadows.Soft;RenderSettings.ambientLight=new Color(.58f,.58f,.58f);RenderSettings.fog=true;RenderSettings.fogColor=cam.backgroundColor;RenderSettings.fogMode=FogMode.Linear;RenderSettings.fogStartDistance=35;RenderSettings.fogEndDistance=115;l.transform.rotation=Quaternion.Euler(45,-35,0);}
  for(int i=0;i<6;i++) SpawnTile();
  Follow(true);
  }
@@ -33,16 +33,12 @@ public sealed class RunnerGame : MonoBehaviour {
  void SpawnTile(){
  float z=nextZ;nextZ+=TileLength;
  var root=new GameObject("Souk segment");root.transform.SetParent(world);root.transform.position=new Vector3(0,0,z);tiles.Enqueue(root);
- var stone=new Color(.61f,.52f,.39f);var wood=new Color(.38f,.23f,.12f);
- Shape(PrimitiveType.Cube,"Stone street",root.transform,new Vector3(0,-.25f,12),new Vector3(8,.5f,24),stone);
- for(int side=-1;side<=1;side+=2)for(int j=0;j<4;j++){
- float p=3+j*6;Shape(PrimitiveType.Cube,"Stone house",root.transform,new Vector3(side*5,2.7f,p),new Vector3(2,5.4f,5.8f),stone);
- Shape(PrimitiveType.Cube,"Shop door",root.transform,new Vector3(side*3.95f,1.2f,p),new Vector3(.15f,2.4f,1.8f),wood);}
+ var wood=new Color(.38f,.23f,.12f); art.BuildStreet(root.transform,Mathf.RoundToInt(z/TileLength));
  for(int j=0;j<3;j++){
  float p=5+j*7;if(z==0&&j==0)continue;
  int blocked=Random.Range(0,3);bool overhead=Random.value<.35f;
  var o=Shape(PrimitiveType.Cube,overhead?"Overhead barrier":"Market crate",root.transform,new Vector3((blocked-1)*LaneWidth,overhead?1.65f:.55f,p),new Vector3(1.65f,overhead?.55f:1.1f,1.1f),wood);
- obstacles.Add(new Obstacle{t=o.transform,lane=blocked,overhead=overhead});
+ if(!overhead) art.DecorateCrate(o.transform); obstacles.Add(new Obstacle{t=o.transform,lane=blocked,overhead=overhead});
  int safe=(blocked+Random.Range(1,3))%3;
  for(int k=0;k<3;k++){var coin=Shape(PrimitiveType.Cylinder,"Gold lira",root.transform,new Vector3((safe-1)*LaneWidth,.85f,p-2+k*1.2f),new Vector3(.42f,.08f,.42f),new Color(1,.68f,.08f));coin.transform.localRotation=Quaternion.Euler(90,0,0);pickups.Add(new Pickup{t=coin.transform});}
  }
@@ -60,7 +56,7 @@ public sealed class RunnerGame : MonoBehaviour {
  if(jumpY>0||vertical>0){vertical-=24*dt;jumpY=Mathf.Max(0,jumpY+vertical*dt);if(jumpY==0)vertical=0;}
  slide=Mathf.Max(0,slide-dt);
  player.position=new Vector3(Mathf.MoveTowards(player.position.x,(lane-1)*LaneWidth,12*dt),jumpY,distance);
- body.localScale=new Vector3(.65f,slide>0?.4f:1,.65f);body.localPosition=new Vector3(0,slide>0?.4f:1,0);
+ figure.Pose(distance,slide>0,jumpY>0);
  for(int i=pickups.Count-1;i>=0;i--){var t=pickups[i].t;if(!t||t.position.z<distance-3){pickups.RemoveAt(i);continue;}if(Mathf.Abs(t.position.z-distance)<.7f&&Mathf.Abs(t.position.x-player.position.x)<.65f&&jumpY<1.2f){coins++;Destroy(t.gameObject);pickups.RemoveAt(i);}}
  for(int i=obstacles.Count-1;i>=0;i--){var o=obstacles[i];if(!o.t||o.t.position.z<distance-3){obstacles.RemoveAt(i);continue;}if(Mathf.Abs(o.t.position.z-distance)<.75f&&Mathf.Abs(o.t.position.x-player.position.x)<1f&&(o.overhead?slide<=0:jumpY<1.15f)){ended=true;best=Mathf.Max(best,Score);PlayerPrefs.SetInt("HaraRunBest",best);PlayerPrefs.Save();break;}}
  while(nextZ-distance<120)SpawnTile();
@@ -73,5 +69,5 @@ public sealed class RunnerGame : MonoBehaviour {
  void Slide(){if(jumpY<=0)slide=.85f;}
  void Follow(bool snap){var target=new Vector3(player.position.x*.45f,4.5f,distance-7);cam.transform.position=snap?target:Vector3.Lerp(cam.transform.position,target,1-Mathf.Exp(-12*Time.deltaTime));cam.transform.LookAt(new Vector3(player.position.x*.25f,1.4f,distance+8));}
  void OnGUI(){float s=Mathf.Min(Screen.width/480f,Screen.height/800f);GUI.matrix=Matrix4x4.TRS(Vector3.zero,Quaternion.identity,new Vector3(s,s,1));float w=Screen.width/s,h=Screen.height/s;GUI.skin.label.fontSize=22;GUI.skin.button.fontSize=20;GUI.Label(new Rect(16,12,w-100,36),"Score: "+Score+"   Lira: "+coins);if(GUI.Button(new Rect(w-80,12,64,40),paused?"Play":"II"))paused=!paused;if(ended||paused){GUI.Box(new Rect(w/2-150,h/2-90,300,180),ended?"Run ended":"Paused");GUI.Label(new Rect(w/2-130,h/2-50,260,40),"Score: "+Score+"   Best: "+best);if(GUI.Button(new Rect(w/2-110,h/2+10,220,50),ended?"Restart":"Resume")){if(ended)Setup();else paused=false;}}}
- void OnDestroy(){foreach(var m in materials.Values)if(m)Destroy(m);}
+ void OnDestroy(){art?.Dispose();foreach(var m in materials.Values)if(m)Destroy(m);}
  }}
