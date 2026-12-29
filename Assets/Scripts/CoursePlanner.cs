@@ -23,7 +23,7 @@ public static class CoursePlanner {
    int absolute=first+j;var rng=Rng(runSeed,absolute);
    int safe=EscapeLane(runSeed,absolute),blocked=(safe+rng.Next(1,3))%3;
    bool overhead=segmentIndex>=1&&rng.NextDouble()<.35;
-   float doubleChance=Math.Min(.38,Math.Max(0,segmentIndex-5)*.025);
+   double doubleChance=Math.Min(.38,Math.Max(0,segmentIndex-5)*.025);
    int second=segmentIndex>=6&&rng.NextDouble()<doubleChance?(3-safe-blocked):-1;
    var primary=ChooseKind(rng,overhead);var secondary=ChooseKind(rng,rng.NextDouble()<.35);
    rows[j]=new Row{Z=5+j*7,BlockedLane=blocked,SafeLane=safe,SecondBlockedLane=second,Overhead=overhead,ObstacleKind=primary,SecondKind=secondary,Skip=segmentIndex==0&&j==0,
