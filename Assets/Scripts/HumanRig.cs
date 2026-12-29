@@ -8,7 +8,7 @@ namespace HaraRun {
 /// The small compressed assets are loaded once; residents share mesh/material data.</summary>
 public sealed class HumanRig {
  sealed class Model {
-  public string[] names;public int[] parents;public Vector3[] heads;public Mesh mesh;public Material[] materials;
+  public string[] names;public int[] parents;public Vector3[] heads;public Mesh mesh;public Material[] materials;public CastCharacterDetail.Profile profile;
  }
  static readonly Dictionary<string,Model> cache=new Dictionary<string,Model>();
  static CharacterSurfaces surfaces;
@@ -19,8 +19,9 @@ public sealed class HumanRig {
  readonly Transform rigRoot;
  readonly Transform[] ankles=new Transform[2];
  readonly Vector3[] soleCenters=new Vector3[2];
- float pelvisOffset;
+ float pelvisOffset;readonly CastCharacterDetail.Profile profile;
  HumanRig(Model model,Transform parent){
+  profile=model.profile;
   var bones=new Transform[model.names.Length];
   for(int i=0;i<bones.Length;i++){
    var bone=new GameObject(model.names[i]).transform;int p=model.parents[i];bone.SetParent(p<0?parent:bones[p],false);
@@ -56,6 +57,8 @@ public sealed class HumanRig {
    for(int i=0;i<count;i++){int len=r.ReadByte();m.names[i]=System.Text.Encoding.UTF8.GetString(r.ReadBytes(len));int p=r.ReadInt32();if(p>=i||p< -1)throw new InvalidDataException("Invalid bone parent");m.parents[i]=p;m.heads[i]=Vec(r);binds[i]=Matrix4x4.Translate(-m.heads[i]);}
    int vertices=Count(r,3,65000);var points=new Vector3[vertices];var weights=new BoneWeight[vertices];
    for(int i=0;i<vertices;i++){points[i]=Vec(r);var b=new BoneWeight{boneIndex0=r.ReadByte(),boneIndex1=r.ReadByte(),boneIndex2=r.ReadByte(),boneIndex3=r.ReadByte(),weight0=r.ReadSingle(),weight1=r.ReadSingle(),weight2=r.ReadSingle(),weight3=r.ReadSingle()};if(b.boneIndex0>=count||b.boneIndex1>=count||b.boneIndex2>=count||b.boneIndex3>=count)throw new InvalidDataException("Invalid skin index");weights[i]=b;}
+   m.profile=CastCharacterDetail.For(variant);
+   CastCharacterDetail.Shape(points,weights,m.names,m.heads,m.profile);
    int submeshes=Count(r,1,16);var mesh=new Mesh{name="Aleppo human "+variant};mesh.vertices=points;mesh.bindposes=binds;mesh.boneWeights=weights;mesh.subMeshCount=submeshes;
    m.materials=new Material[submeshes];var shader=Shader.Find("Standard");if(!shader)shader=Shader.Find("Universal Render Pipeline/Lit");if(!shader)throw new InvalidOperationException("Character shader unavailable");
    for(int i=0;i<submeshes;i++){var rgb=Vec(r);var material=new Material(shader){name="Human "+variant+" fabric "+i,color=new Color(rgb.x,rgb.y,rgb.z)};if(material.HasProperty("_Glossiness"))material.SetFloat("_Glossiness",i==7||i==8?.4f:i==9?.56f:i>=10||i==5?.28f:.11f);if(i==9&&material.HasProperty("_Metallic"))material.SetFloat("_Metallic",.48f);
@@ -86,10 +89,10 @@ public sealed class HumanRig {
  }
  public void Idle(float time,bool greeting,float dt){
   float w=1-Mathf.Exp(-16*Mathf.Max(0,dt));
-  Height(Mathf.Sin(time*1.6f)*.006f,w);Rotate("root",0,0,0,w);Rotate("spine03",0,Mathf.Sin(time*.8f)*2,0,w);Rotate("spine01",0,0,0,w);Rotate("head",0,Mathf.Sin(time*1.1f)*5,0,w);
-  for(int i=0;i<2;i++){int side=i==0?1:-1;string s=i==0?".L":".R";bool wave=greeting&&i==0;
-   Rotate("upperarm01"+s,wave?-77:-5,0,wave?-5:-side*28,w);
-   Rotate("lowerarm01"+s,wave?-30+Mathf.Sin(time*8)*13:16,0,side*7,w);
+  Height(Mathf.Sin(time*1.6f)*.006f,w);Rotate("root",0,0,0,w);Rotate("spine03",0,Mathf.Sin(time*.8f)*2,0,w);Rotate("spine01",0,0,0,w);Rotate("head",profile.nod*Mathf.Sin(time*2.1f)*(greeting?1:.2f),Mathf.Sin(time*1.1f+profile.phase)*5,0,w);
+  for(int i=0;i<2;i++){int side=i==0?1:-1;string s=i==0?".L":".R";bool wave=greeting&&i==profile.hand;
+   Rotate("upperarm01"+s,wave?profile.raise:-5,0,wave?-side*profile.outward:-side*28,w);
+   Rotate("lowerarm01"+s,wave?profile.elbow+Mathf.Sin(time*profile.rate)*profile.wave:16,0,side*7,w);
    Rotate("upperleg01"+s,-2,0,-side*7,w);Rotate("lowerleg01"+s,4,0,0,w);Rotate("foot"+s,-2,0,0,w);
   }
   GroundFeet(0,0);
