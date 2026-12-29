@@ -23,8 +23,11 @@ public static class SurfaceTextures {
     int col=(x+shift)/colSize;col%=(Size/colSize);
     float block=Mathf.PerlinNoise(col*1.17f+2.9f,row*1.23f+4.1f);
     shade=Mathf.Lerp(.29f+.12f*fine, .68f+.24f*block,grout);
-    shade*=.80f+.13f*coarse+.10f*fine+.06f*noise;
-    height=.12f+.63f*grout+.08f*coarse+.03f*fine;
+    float weather=Periodic(u,v,3),pitting=Periodic(u,v,71);
+    shade*=.77f+.16f*coarse+.10f*fine+.04f*noise;
+    shade*=Mathf.Lerp(.78f,1.04f,Mathf.SmoothStep(0,1,weather));
+    shade-=.055f*grout*Mathf.Pow(1-pitting,4);
+    height=.12f+.63f*grout+.08f*coarse+.03f*fine-.035f*grout*Mathf.Pow(1-pitting,3);
    }else if(key=="cedar"){
     float grain=Mathf.Sin(2*Mathf.PI*(u*16f+Periodic(u,v,4)*2f));
     float tiny=Mathf.Sin(2*Mathf.PI*(u*63f+Periodic(u,v,7)*2f));

@@ -40,6 +40,9 @@ public sealed class SoukArt : IDisposable {
    for(int sign=-1;sign<=1;sign+=2)Box(root,"Shop masonry pier",new Vector3(side*5.25f,1.425f,z+sign*2.15f),new Vector3(2.4f,2.85f,1.7f),stone);
    Box(root,"Shop recess back",new Vector3(side*5.04f,1.42f,z),new Vector3(.22f,2.84f,2.60f),dark);
    Geometry.Arch(root,"Carved stone shop arch",new Vector3(side*4.02f,2.00f,z),Quaternion.Euler(0,90,0),1.26f,.64f,.24f,.38f,13,cut);
+   // Roof coping follows each facade height instead of floating at a fixed elevation.
+   Box(root,"Roof parapet",new Vector3(side*4.13f,h+.16f,z),new Vector3(.32f,.32f,5.98f),stone);
+   Box(root,"Parapet coping",new Vector3(side*4.13f,h+.35f,z),new Vector3(.46f,.10f,5.98f),cut);
    Box(root,"Carved cornice",new Vector3(side*4.02f,h-.27f,z),new Vector3(.43f,.23f,6f),cut);
    Box(root,"Stone plinth",new Vector3(side*4.02f,.22f,z),new Vector3(.22f,.40f,5.98f),curb);
    for(int sign=-1;sign<=1;sign+=2){
@@ -113,10 +116,15 @@ public sealed class SoukArt : IDisposable {
   }
   if(index%4==1){
     // Wide overhead fabric strips leave shafts of light between the arch structures.
-    for(int j=0;j<2;j++){var shade=Box(root,"Market shade cloth",new Vector3(0,5.77f,8+j*8),new Vector3(7.7f,.08f,3.5f),cream);shade.localRotation=Quaternion.Euler(0,0,(j==0?1:-1)*3);}
+    for(int j=0;j<2;j++){
+     float z=8+j*8;
+     Box(root,"Shade timber crossbeam",new Vector3(0,4.48f,z),new Vector3(8.05f,.14f,.16f),wood);
+     Box(root,"Market shade cloth",new Vector3(0,4.60f,z),new Vector3(7.7f,.07f,3.5f),cream);
+     for(int sign=-1;sign<=1;sign+=2)Box(root,"Shade edge support",new Vector3(0,4.51f,z+sign*1.70f),new Vector3(8.05f,.12f,.12f),wood);
+    }
   }
  }else{
-  for(int side=-1;side<=1;side+=2)Box(root,"Roof edge",new Vector3(side*5.3f,5.8f,12),new Vector3(2.55f,.13f,24),roof);
+  // Open sky: individual facade parapets already follow the actual roof height.
  }
  }
  // District-specific still-life props placed along the sides, never in the three running lanes.
