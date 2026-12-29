@@ -6,6 +6,11 @@ namespace HaraRun {
   public static void Validate(){Check();}
   internal static bool Check(){
    int rows=0,errors=0;
+   var castIds=new System.Collections.Generic.HashSet<string>();
+   for(int i=0;i<HaraCast.PlayerCount;i++)castIds.Add(HaraCast.PlayerId(i));
+   castIds.Add(HaraCast.ChaserId);
+   for(int i=0;i<HaraCast.RoadsideCount;i++){castIds.Add(HaraCast.ResidentId(i));if(HaraCast.ResidentSlot(i)!=i||HaraCast.ResidentSlot(i+8)!=i)errors++;}
+   if(castIds.Count!=12){Debug.LogError("Cast role IDs must be unique.");errors++;}
    if(RunnerRules.Score(100.8f,10,0)!=200||RunnerRules.Score(100.8f,10,200)!=400||Mathf.Abs(RunnerRules.DistanceBonus(10,.1f,.05f)-.5f)>.0001f||RunnerRules.DistanceBonus(10,.1f,0)!=0){Debug.LogError("Score multiplier regression.");errors++;}
    Vector3 o=Vector3.zero,approach=new Vector3(0,0,-2),passed=new Vector3(0,0,2);
    if(!RunnerRules.ObstacleHit(CoursePlanner.Kind.Crate,o,approach,passed,0,0)||

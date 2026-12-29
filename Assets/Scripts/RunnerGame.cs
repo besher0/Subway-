@@ -12,10 +12,10 @@ public sealed class RunnerGame : MonoBehaviour {
  readonly Texture2D[] humanPortraits=new Texture2D[3];
  Font arabicFont;
  bool castReferences;
- readonly RoadsideCharacter[] defaultCast=new RoadsideCharacter[2];
+ readonly RoadsideCharacter[] defaultCast=new RoadsideCharacter[HaraCast.RoadsideCount];
  readonly List<RoadsideActor> residents=new List<RoadsideActor>();
  RoadsideActor activeResident;float subtitleTime;bool residentsPaused;
- static readonly string[] CharacterNames={"فارس الحارة","أبو الورد","حارس الخان"};
+
  static readonly string[] QualityNames={"منخفضة - 30 إطار","متوسطة - 60 إطار","عالية - 60 إطار"};
  readonly List<Pickup> pickups=new List<Pickup>();
  readonly List<Obstacle> obstacles=new List<Obstacle>();
@@ -29,8 +29,7 @@ public sealed class RunnerGame : MonoBehaviour {
  struct Pickup { public Transform t; public int kind; }
  struct Obstacle { public Transform t; public CoursePlanner.Kind kind; }
  void Start(){if(!artCatalog)artCatalog=Resources.Load<ArtCatalog>("HaraArtCatalog");menuArt=Resources.Load<Texture2D>("Art/MenuBazaar");rosterArt=Resources.Load<Texture2D>("Art/CharacterRoster");abbasPhoto=Resources.Load<Texture2D>("Art/Cast/AbbasAlNoory");samerPhoto=Resources.Load<Texture2D>("Art/Cast/SamerAlMasry");arabicFont=Resources.Load<Font>("Fonts/NotoNaskhArabic-Regular");for(int i=0;i<3;i++)humanPortraits[i]=Resources.Load<Texture2D>("Art/Characters/Runner"+i);
- defaultCast[0]=LoadCastActor("AbbasAlNoory","أبو عصام - عباس النوري","يا عيب الشوم",abbasPhoto);
- defaultCast[1]=LoadCastActor("SamerAlMasry","أبو شهاب - سامر المصري","حلوانك عندي",samerPhoto);audioFx=gameObject.AddComponent<RunnerAudio>();daily=new DailyProgress();quality=Mathf.Clamp(PlayerPrefs.GetInt("HaraQuality",1),0,2);ApplyQuality();AudioListener.volume=PlayerPrefs.GetFloat("HaraVolume",1); best=PlayerPrefs.GetInt("HaraRunBest",0);wallet=PlayerPrefs.GetInt("HaraRunWallet",0);selected=Mathf.Clamp(PlayerPrefs.GetInt("HaraRunCharacter",0),0,2); Setup();}
+ for(int i=0;i<defaultCast.Length;i++)defaultCast[i]=HaraCast.Resident(i,artCatalog?artCatalog.Roadside(i):null);audioFx=gameObject.AddComponent<RunnerAudio>();daily=new DailyProgress();quality=Mathf.Clamp(PlayerPrefs.GetInt("HaraQuality",1),0,2);ApplyQuality();AudioListener.volume=PlayerPrefs.GetFloat("HaraVolume",1); best=PlayerPrefs.GetInt("HaraRunBest",0);wallet=PlayerPrefs.GetInt("HaraRunWallet",0);selected=Mathf.Clamp(PlayerPrefs.GetInt("HaraRunCharacter",0),0,2); Setup();}
  void Setup(){
  if(world){world.gameObject.SetActive(false);Destroy(world.gameObject);} daily?.Flush();PlayerPrefs.Save();
  tiles.Clear();tilePool.Clear(); pickups.Clear(); obstacles.Clear();runSeed=menu?81342:System.Environment.TickCount;residents.Clear();activeResident=null;subtitleTime=0;residentsPaused=false;
@@ -38,7 +37,7 @@ public sealed class RunnerGame : MonoBehaviour {
  effects=world.gameObject.AddComponent<PickupEffects>();
  lane=1;coins=0;distance=0;originZ=0;impactPulse=0;visualLean=0;speed=8;jumpClock=-1;jumpY=0;slide=0;laneVelocity=0;jumpBuffer=0;slideBuffer=0;nextZ=0;ended=false;paused=false;tracking=false;magnet=0;multiplier=0;bonusScore=0;lootClock=0;coinAngle=0;stride=0;landing=0;trail.Clear();lastTrail=new Trail{jumpPhase=-1};awardTime=0;saveTimer=0;
  player=new GameObject("Runner").transform;player.SetParent(world);
- if(loot==null)loot=new MarketLoot();if(art==null) art=new SoukArt();marketPool=new MarketObjectPool(world,art,loot); figure=null; characterAnimator=null;animatorSpeed=animatorSlide=animatorJump=false; var chosen=artCatalog?artCatalog.Character(selected):null;if(!chosen)chosen=characterPrefab;if(chosen){body=Instantiate(chosen,player).transform;body.localPosition=Vector3.zero;body.localRotation=Quaternion.identity;characterAnimator=body.GetComponentInChildren<Animator>();if(characterAnimator){characterAnimatorSpeed=characterAnimator.speed;characterAnimator.applyRootMotion=false;if(characterAnimator.runtimeAnimatorController)foreach(var p in characterAnimator.parameters){if(p.nameHash==SpeedParam&&p.type==AnimatorControllerParameterType.Float)animatorSpeed=true;if(p.nameHash==SlideParam&&p.type==AnimatorControllerParameterType.Bool)animatorSlide=true;if(p.nameHash==JumpParam&&p.type==AnimatorControllerParameterType.Bool)animatorJump=true;}}}else{figure=new RunnerFigure(art,player,selected);body=figure.Root;} citadel=artCatalog&&artCatalog.citadel?Instantiate(artCatalog.citadel,world).transform:art.BuildCitadel(world);pursuer=new RunnerFigure(art,world,2);pursuer.Root.name="Market guard";
+ if(loot==null)loot=new MarketLoot();if(art==null) art=new SoukArt();marketPool=new MarketObjectPool(world,art,loot); figure=null; characterAnimator=null;animatorSpeed=animatorSlide=animatorJump=false; var chosen=artCatalog?artCatalog.Character(selected):null;if(!chosen)chosen=HaraCast.RunnerPrefab(HaraCast.PlayerId(selected));if(!chosen)chosen=characterPrefab;if(chosen){body=Instantiate(chosen,player).transform;body.localPosition=Vector3.zero;body.localRotation=Quaternion.identity;characterAnimator=body.GetComponentInChildren<Animator>();if(characterAnimator){characterAnimatorSpeed=characterAnimator.speed;characterAnimator.applyRootMotion=false;if(characterAnimator.runtimeAnimatorController)foreach(var p in characterAnimator.parameters){if(p.nameHash==SpeedParam&&p.type==AnimatorControllerParameterType.Float)animatorSpeed=true;if(p.nameHash==SlideParam&&p.type==AnimatorControllerParameterType.Bool)animatorSlide=true;if(p.nameHash==JumpParam&&p.type==AnimatorControllerParameterType.Bool)animatorJump=true;}}}else{figure=new RunnerFigure(art,player,selected);body=figure.Root;} citadel=artCatalog&&artCatalog.citadel?Instantiate(artCatalog.citadel,world).transform:art.BuildCitadel(world);var guardModel=artCatalog&&artCatalog.castVersion==HaraCast.Version?artCatalog.chaser:null;if(!guardModel)guardModel=HaraCast.RunnerPrefab(HaraCast.ChaserId);pursuer=new RunnerFigure(art,world,2,guardModel);pursuer.Root.name=HaraCast.ChaserName+(guardModel?"":" (نموذج مؤقت)");
  if(!cam){var c=new GameObject("Runner camera");cam=c.AddComponent<Camera>();cam.fieldOfView=65;c.AddComponent<AudioListener>();cam.farClipPlane=140;cam.clearFlags=CameraClearFlags.Skybox;cam.backgroundColor=new Color(.65f,.78f,.87f);
  var l=new GameObject("Sun").AddComponent<Light>();sun=l;l.type=LightType.Directional;l.intensity=1.25f;l.color=new Color(1,.87f,.70f);l.shadows=LightShadows.Soft;RenderSettings.ambientLight=new Color(.58f,.58f,.58f);RenderSettings.fog=true;RenderSettings.fogColor=cam.backgroundColor;RenderSettings.fogMode=FogMode.Linear;RenderSettings.fogStartDistance=95;RenderSettings.fogEndDistance=140;l.transform.rotation=Quaternion.Euler(45,-35,0);}
  for(int i=0;i<6;i++) SpawnTile();
@@ -63,9 +62,9 @@ public sealed class RunnerGame : MonoBehaviour {
  tile.gameplay=new GameObject("Gameplay objects");tile.gameplay.transform.SetParent(tile.root.transform,false);
  var parent=tile.gameplay.transform;
  if(segmentIndex%2==0){
-  int role=(segmentIndex/2)%2,side=role==0?-1:1;
-  var data=artCatalog?artCatalog.Roadside(segmentIndex/2):null;if(data==null)data=defaultCast[role];
-  residents.Add(new RoadsideActor(art,parent,new Vector3(side*3.86f,.16f,9f),side,role,data,segmentIndex/4));
+  int visit=segmentIndex/2,role=HaraCast.ResidentSlot(visit),side=visit%2==0?-1:1;
+  var data=defaultCast[role];
+  if(data.prefab||!HaraCast.RequiresModel(role))residents.Add(new RoadsideActor(art,parent,new Vector3(side*3.86f,.16f,9f),side,role,data,visit/HaraCast.RoadsideCount));
  }
  foreach(var row in CoursePlanner.Plan(runSeed,segmentIndex)){
   if(row.Skip)continue;float p=row.Z;int blocked=row.BlockedLane,safe=row.SafeLane;
@@ -105,8 +104,8 @@ public sealed class RunnerGame : MonoBehaviour {
  void Update(){
  if(Input.GetKeyDown(KeyCode.R)&&!settings&&!castReferences){menu=false;Setup();return;}
  if(Input.GetKeyDown(KeyCode.Escape)){if(settings){settings=false;PlayerPrefs.Save();}else if(castReferences)castReferences=false;else if(!menu&&!ended)paused=!paused;}
- if(ended||paused||menu||settings||castReferences){if(ended&&!menu)effects.Tick(Mathf.Min(Time.deltaTime,.1f));if(characterAnimator)characterAnimator.speed=0;audioFx.SetAmbience(false,false);tracking=false;if(!residentsPaused){foreach(var resident in residents)resident.Pause(true);residentsPaused=true;}return;}
- if(characterAnimator)characterAnimator.speed=characterAnimatorSpeed;
+ if(ended||paused||menu||settings||castReferences){if(ended&&!menu)effects.Tick(Mathf.Min(Time.deltaTime,.1f));if(characterAnimator)characterAnimator.speed=0;pursuer?.Pause(true);audioFx.SetAmbience(false,false);tracking=false;if(!residentsPaused){foreach(var resident in residents)resident.Pause(true);residentsPaused=true;}return;}
+ if(characterAnimator)characterAnimator.speed=characterAnimatorSpeed;pursuer?.Pause(false);
  if(residentsPaused){foreach(var resident in residents)resident.Pause(false);residentsPaused=false;}audioFx.SetAmbience(true,activeResident!=null);
  if(Input.GetKeyDown(KeyCode.LeftArrow)||Input.GetKeyDown(KeyCode.A)) Move(-1);
  if(Input.GetKeyDown(KeyCode.RightArrow)||Input.GetKeyDown(KeyCode.D)) Move(1);
@@ -201,7 +200,7 @@ public sealed class RunnerGame : MonoBehaviour {
    pursuer.Root.position=new Vector3(Mathf.Lerp(a.x,b.x,t),Mathf.Lerp(a.y,b.y,t),local-chaseGap);
    float guardPhase=targetZ<0?targetZ*Mathf.PI*.4f:Mathf.Lerp(a.phase,b.phase,t);
    float guardJump=a.jumpPhase>=0&&b.jumpPhase>=0?Mathf.Lerp(a.jumpPhase,b.jumpPhase,t):(t<.5f?a.jumpPhase:b.jumpPhase);
-   pursuer.Pose(guardPhase,Mathf.Lerp(a.duck,b.duck,t),Mathf.Lerp(a.air,b.air,t),Mathf.Lerp(a.land,b.land,t),Time.deltaTime,guardJump);
+   pursuer.Pose(guardPhase,Mathf.Lerp(a.duck,b.duck,t),Mathf.Lerp(a.air,b.air,t),Mathf.Lerp(a.land,b.land,t),Time.deltaTime,guardJump,speed);
   }
   if(citadel)citadel.position=new Vector3(0,0,local+94);
   float velocity01=Mathf.InverseLerp(8,20,speed);float desiredFov=Mathf.Lerp(62,71,velocity01);
@@ -222,11 +221,6 @@ public sealed class RunnerGame : MonoBehaviour {
  static void ArLabel(Rect r,string value,GUIStyle style=null){GUI.Label(r,Ar(value),style??GUI.skin.label);}
  static bool ArButton(Rect r,string value,GUIStyle style=null)=>GUI.Button(r,Ar(value),style??GUI.skin.button);
  static void ArBox(Rect r,string value)=>GUI.Box(r,Ar(value));
- static RoadsideCharacter LoadCastActor(string assetName,string name,string caption,Texture2D portrait){
-  var prefab=Resources.Load<GameObject>("Actors/"+assetName);var clip=Resources.Load<AudioClip>("Dialogue/"+assetName);
-  if(!prefab)return null; // An audio clip alone must not label a placeholder as the actual actor.
-  return new RoadsideCharacter{displayName=name,prefab=prefab,portrait=portrait,caption=caption,voiceClip=clip};
- }
  void TickResidents(float dt){
   subtitleTime=Mathf.Max(0,subtitleTime-dt);
   if(subtitleTime<=0)activeResident=null;
@@ -284,12 +278,15 @@ public sealed class RunnerGame : MonoBehaviour {
    float x=left+(2-i)*(cardW+gap);
    GUI.color=selected==i?new Color(.89f,.68f,.34f,1):new Color(.34f,.27f,.20f,1);
    GUI.DrawTexture(new Rect(x,cardY,cardW,cardH+8),Texture2D.whiteTexture);GUI.color=prior;
-   var portrait=artCatalog?artCatalog.Portrait(i):null;
-   if(!portrait)portrait=humanPortraits[i];
+   var model=artCatalog?artCatalog.Character(i):null;if(!model)model=HaraCast.RunnerPrefab(HaraCast.PlayerId(i));
+   var portrait=artCatalog?artCatalog.Portrait(i):null;if(!portrait)portrait=HaraCast.Portrait(HaraCast.PlayerId(i));
+   bool preview=!model||!portrait;
+   if(preview)portrait=humanPortraits[i];
    if(portrait)GUI.DrawTexture(new Rect(x+3,cardY+3,cardW-6,cardH-2),portrait,ScaleMode.ScaleAndCrop);
    else if(rosterArt)GUI.DrawTextureWithTexCoords(new Rect(x+3,cardY+3,cardW-6,cardH-2),rosterArt,new Rect(i/3f,.13f,1/3f,.78f));
-   else ArLabel(new Rect(x+3,cardY+3,cardW-6,cardH-2),CharacterNames[i],center);
-   string displayName=artCatalog?artCatalog.DisplayName(i,CharacterNames[i]):CharacterNames[i];if(!ArabicSubtitle.HasArabic(displayName))displayName=CharacterNames[i];string label=Unlocked(i)?displayName:displayName+" • "+i*100+" ليرة";
+   else ArLabel(new Rect(x+3,cardY+3,cardW-6,cardH-2),HaraCast.PlayerName(i),center);
+   if(preview){GUI.color=new Color(.05f,.04f,.03f,.82f);GUI.DrawTexture(new Rect(x+3,cardY+cardH-25,cardW-6,26),Texture2D.whiteTexture);GUI.color=prior;ArLabel(new Rect(x+3,cardY+cardH-25,cardW-6,26),"نموذج مؤقت",new GUIStyle(center){fontSize=14});}
+   string displayName=HaraCast.PlayerName(i);string label=Unlocked(i)?displayName:displayName+" • "+i*100+" ليرة";
    var buttonStyle=new GUIStyle(GUI.skin.button){fontSize=17,wordWrap=true};
    if((Unlocked(i)&&GUI.Button(new Rect(x,cardY,cardW,cardH+8),GUIContent.none,GUIStyle.none))||ArButton(new Rect(x,cardY+cardH+12,cardW,44),label,buttonStyle)){
     if(Unlocked(i)||Buy(i*100)){PlayerPrefs.SetInt("HaraRunUnlock"+i,1);selected=i;PlayerPrefs.SetInt("HaraRunCharacter",i);PlayerPrefs.Save();Setup();}

@@ -5,9 +5,12 @@ public sealed class RunnerFigure {
  public Transform Root{get;}
  readonly Transform torso,head,hips,scarfTail;
  readonly HumanRig human;
+ readonly Animator importedAnimator;readonly bool imported;readonly float importedSpeed;readonly bool hasSpeed,hasJump,hasSlide;
+ static readonly int SpeedParam=Animator.StringToHash("Speed"),JumpParam=Animator.StringToHash("Jump"),SlideParam=Animator.StringToHash("Slide");
  readonly Transform[] shoulders=new Transform[2],elbows=new Transform[2],thighs=new Transform[2],knees=new Transform[2],feet=new Transform[2];
- public RunnerFigure(SoukArt a,Transform parent,int variant=0){
+ public RunnerFigure(SoukArt a,Transform parent,int variant=0,GameObject prefab=null){
   Root=Joint(parent,"Aleppine character",Vector3.zero);
+  if(prefab){imported=true;var model=Object.Instantiate(prefab,Root);model.transform.localPosition=Vector3.zero;model.transform.localRotation=Quaternion.identity;importedAnimator=model.GetComponentInChildren<Animator>();if(importedAnimator){importedSpeed=importedAnimator.speed;importedAnimator.applyRootMotion=false;if(importedAnimator.runtimeAnimatorController)foreach(var p in importedAnimator.parameters){if(p.nameHash==SpeedParam&&p.type==AnimatorControllerParameterType.Float)hasSpeed=true;if(p.nameHash==JumpParam&&p.type==AnimatorControllerParameterType.Bool)hasJump=true;if(p.nameHash==SlideParam&&p.type==AnimatorControllerParameterType.Bool)hasSlide=true;}}return;}
   human=HumanRig.TryCreate(Root,variant);if(human!=null)return;
   Color[] skins={new Color(.70f,.47f,.32f),new Color(.56f,.35f,.23f),new Color(.66f,.42f,.29f)};
   variant=Mathf.Clamp(variant,0,2);
@@ -65,7 +68,9 @@ public sealed class RunnerFigure {
   }
  }
  static Transform Joint(Transform parent,string name,Vector3 local){var t=new GameObject(name).transform;t.SetParent(parent,false);t.localPosition=local;return t;}
+ public void Pause(bool value){if(importedAnimator)importedAnimator.speed=value?0:importedSpeed;}
  public void Idle(float time,bool greeting){
+  if(imported)return;
   if(human!=null){human.Idle(time,greeting,Time.deltaTime);return;}
   hips.localPosition=new Vector3(0,.92f+Mathf.Sin(time*1.6f)*.008f,0);
   torso.localRotation=Quaternion.Euler(0,Mathf.Sin(time*.8f)*4f,0);
@@ -77,7 +82,8 @@ public sealed class RunnerFigure {
   }
  }
  static void Blend(Transform t,Quaternion target,float weight){t.localRotation=Quaternion.Slerp(t.localRotation,target,weight);}
- public void Pose(float phase,float duck,float air,float landing,float dt,float jumpPhase=-1){
+ public void Pose(float phase,float duck,float air,float landing,float dt,float jumpPhase=-1,float speed=8){
+  if(imported){if(importedAnimator){if(hasSpeed)importedAnimator.SetFloat(SpeedParam,speed);if(hasJump)importedAnimator.SetBool(JumpParam,jumpPhase>=0||air>.05f);if(hasSlide)importedAnimator.SetBool(SlideParam,duck>.3f);}return;}
   if(human!=null){human.Pose(phase,duck,air,landing,dt,jumpPhase);return;}
   bool slide=duck>.3f,jump=air>.05f;
   float bob=Mathf.Abs(Mathf.Sin(phase))*.035f;

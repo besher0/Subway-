@@ -7,14 +7,17 @@ public sealed class ArtCatalog : ScriptableObject {
  [Tooltip("Character prefabs in shop order. Origin at feet, facing positive Z.")]
  public GameObject[] characters;
  public GameObject citadel;
+ [HideInInspector] public int castVersion;
+ [Tooltip("Dedicated Abu Joudat runner prefab (Speed, Jump, Slide parameters).")]
+ public GameObject chaser;
  [Tooltip("Optional imported portraits and names, in playable-character order.")]
  public Texture2D[] characterPortraits;
  public string[] characterDisplayNames;
  [Tooltip("Optional authorized roadside actors. No colliders or root motion needed.")]
  public RoadsideCharacter[] roadsideCharacters;
- public Texture2D Portrait(int index)=>characterPortraits!=null&&index>=0&&index<characterPortraits.Length?characterPortraits[index]:null;
+ public Texture2D Portrait(int index)=>castVersion==HaraCast.Version&&characterPortraits!=null&&index>=0&&index<characterPortraits.Length?characterPortraits[index]:null;
  public string DisplayName(int index,string fallback)=>characterDisplayNames!=null&&index>=0&&index<characterDisplayNames.Length&&!string.IsNullOrEmpty(characterDisplayNames[index])?characterDisplayNames[index]:fallback;
- public RoadsideCharacter Roadside(int index)=>roadsideCharacters!=null&&roadsideCharacters.Length>0?roadsideCharacters[Mathf.Abs(index%roadsideCharacters.Length)]:null;
+ public RoadsideCharacter Roadside(int index)=>castVersion==HaraCast.Version&&roadsideCharacters!=null&&index>=0&&index<roadsideCharacters.Length?roadsideCharacters[index]:null;
  public GameObject Street(int index){if(streetModules==null||streetModules.Length==0)return null;return streetModules[Mathf.Abs(index%streetModules.Length)];}
- public GameObject Character(int index){return characters!=null&&index>=0&&index<characters.Length?characters[index]:null;}
+ public GameObject Character(int index){return castVersion==HaraCast.Version&&characters!=null&&index>=0&&index<characters.Length?characters[index]:null;}
 }}
