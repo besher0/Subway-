@@ -27,7 +27,7 @@ public sealed class RoadsideActor {
    var model=UnityEngine.Object.Instantiate(data.prefab,Root);model.transform.localPosition=Vector3.zero;model.transform.localRotation=Quaternion.identity;
    animators=model.GetComponentsInChildren<Animator>(true);animatorSpeeds=new float[animators.Length];
    for(int i=0;i<animators.Length;i++){var anim=animators[i];anim.applyRootMotion=false;animatorSpeeds[i]=anim.speed;if(!anim.runtimeAnimatorController)continue;foreach(var p in anim.parameters)if(p.nameHash==GreetingParam&&p.type==AnimatorControllerParameterType.Bool){greetingAnimators.Add(i);break;}}
-  }else figure=new RunnerFigure(art,Root,role%3);
+  }else figure=new RunnerFigure(art,Root,role%3,null,HaraCast.ResidentId(role));
   Name=HaraCast.ResidentName(role)+(imported?"":" (نموذج مؤقت)");
   Root.name=Name;
   Caption=data!=null&&!string.IsNullOrWhiteSpace(data.caption)?data.caption:role==0?Merchant[visit%Merchant.Length]:Keeper[visit%Keeper.Length];
