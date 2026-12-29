@@ -10,7 +10,7 @@ public sealed class HumanRig {
  sealed class Model {
   public string[] names;public int[] parents;public Vector3[] heads;public Mesh mesh;public Material[] materials;
  }
- static readonly Dictionary<int,Model> cache=new Dictionary<int,Model>();
+ static readonly Dictionary<string,Model> cache=new Dictionary<string,Model>();
  static CharacterSurfaces surfaces;
  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
  static void ResetCache(){cache.Clear();surfaces=null;}
@@ -37,17 +37,19 @@ public sealed class HumanRig {
   skin.sharedMesh=model.mesh;skin.sharedMaterials=model.materials;skin.bones=bones;skin.rootBone=bones[0];skin.localBounds=new Bounds(new Vector3(0,.35f,0),new Vector3(2.6f,3.2f,2.6f));skin.quality=SkinQuality.Bone4;
   Idle(0,false,1);
  }
- public static HumanRig TryCreate(Transform parent,int variant){
+ public static HumanRig TryCreate(Transform parent,int variant,string castId=null){
   variant=Mathf.Clamp(variant,0,2);
-  if(!cache.TryGetValue(variant,out var data)||!data.mesh){
-   var bytes=Resources.Load<TextAsset>("Characters/Runner"+variant);if(!bytes)return null;
-   try{data=Read(bytes.bytes,variant);cache[variant]=data;}catch(Exception ex){Debug.LogError("Unable to load human model "+variant+": "+ex.Message);return null;}
+  string key="Runner"+variant;
+  if(!string.IsNullOrEmpty(castId)&&Resources.Load<TextAsset>("Characters/Cast/"+castId))key="Cast/"+castId;
+  if(!cache.TryGetValue(key,out var data)||!data.mesh){
+   var bytes=Resources.Load<TextAsset>("Characters/"+key);if(!bytes)return null;
+   try{data=Read(bytes.bytes,key);cache[key]=data;}catch(Exception ex){Debug.LogError("Unable to load human model "+key+": "+ex.Message);return null;}
   }
   return new HumanRig(data,parent);
  }
  static Vector3 Vec(BinaryReader r)=>new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
  static int Count(BinaryReader r,int min,int max){int n=r.ReadInt32();if(n<min||n>max)throw new InvalidDataException("Invalid count");return n;}
- static Model Read(byte[] data,int variant){
+ static Model Read(byte[] data,string variant){
   using(var memory=new MemoryStream(data))using(var gz=new GZipStream(memory,CompressionMode.Decompress))using(var r=new BinaryReader(gz)){
    if(r.ReadByte()!=72||r.ReadByte()!=82||r.ReadByte()!=71||r.ReadByte()!=49)throw new InvalidDataException("Invalid rig version");
    int count=Count(r,1,128);var m=new Model{names=new string[count],parents=new int[count],heads=new Vector3[count]};var binds=new Matrix4x4[count];

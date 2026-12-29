@@ -8,10 +8,10 @@ public sealed class RunnerFigure {
  readonly Animator importedAnimator;readonly bool imported;readonly float importedSpeed;readonly bool hasSpeed,hasJump,hasSlide;
  static readonly int SpeedParam=Animator.StringToHash("Speed"),JumpParam=Animator.StringToHash("Jump"),SlideParam=Animator.StringToHash("Slide");
  readonly Transform[] shoulders=new Transform[2],elbows=new Transform[2],thighs=new Transform[2],knees=new Transform[2],feet=new Transform[2];
- public RunnerFigure(SoukArt a,Transform parent,int variant=0,GameObject prefab=null){
+ public RunnerFigure(SoukArt a,Transform parent,int variant=0,GameObject prefab=null,string castId=null){
   Root=Joint(parent,"Aleppine character",Vector3.zero);
   if(prefab){imported=true;var model=Object.Instantiate(prefab,Root);model.transform.localPosition=Vector3.zero;model.transform.localRotation=Quaternion.identity;importedAnimator=model.GetComponentInChildren<Animator>();if(importedAnimator){importedSpeed=importedAnimator.speed;importedAnimator.applyRootMotion=false;if(importedAnimator.runtimeAnimatorController)foreach(var p in importedAnimator.parameters){if(p.nameHash==SpeedParam&&p.type==AnimatorControllerParameterType.Float)hasSpeed=true;if(p.nameHash==JumpParam&&p.type==AnimatorControllerParameterType.Bool)hasJump=true;if(p.nameHash==SlideParam&&p.type==AnimatorControllerParameterType.Bool)hasSlide=true;}}return;}
-  human=HumanRig.TryCreate(Root,variant);if(human!=null)return;
+  human=HumanRig.TryCreate(Root,variant,castId);if(human!=null)return;
   Color[] skins={new Color(.70f,.47f,.32f),new Color(.56f,.35f,.23f),new Color(.66f,.42f,.29f)};
   variant=Mathf.Clamp(variant,0,2);
   var skin=a.Mat("skin"+variant,skins[variant]);var hair=a.Mat("hair",new Color(.09f,.065f,.045f));

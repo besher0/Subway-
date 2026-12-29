@@ -4,14 +4,16 @@ namespace HaraRun {
 public static class HumanRigValidation {
  [MenuItem("Hara Run/Validate 3D Characters")]
  public static void Validate(){
-  for(int i=0;i<3;i++){
+  for(int i=0;i<4;i++){
+   string id=i==3?HaraCast.ChaserId:HaraCast.PlayerId(i);
+   if(!Resources.Load<TextAsset>("Characters/Cast/"+id))throw new System.Exception("Missing dedicated model "+id);
    var go=new GameObject("Validate character "+i);
    try{
-    var rig=HumanRig.TryCreate(go.transform,i);
+    var rig=HumanRig.TryCreate(go.transform,i,id);
     if(rig==null)throw new System.Exception("Missing character "+i);
     var mesh=go.GetComponentInChildren<SkinnedMeshRenderer>();
     if(!mesh||!mesh.sharedMesh||mesh.bones.Length!=24)throw new System.Exception("Invalid character rig "+i);
-    if(!Resources.Load<Texture2D>("Art/Characters/Runner"+i))throw new System.Exception("Missing portrait "+i);
+    if(i<3&&!Resources.Load<Texture2D>("Art/Characters/Runner"+i))throw new System.Exception("Missing portrait "+i);
     if(mesh.sharedMesh.uv.Length!=mesh.sharedMesh.vertexCount||mesh.sharedMesh.tangents.Length!=mesh.sharedMesh.vertexCount)throw new System.Exception("Missing character surface coordinates "+i);
     var baked=new Mesh();
     try{
@@ -27,7 +29,7 @@ public static class HumanRigValidation {
     Debug.Log("Character "+i+": "+mesh.sharedMesh.vertexCount+" vertices / "+mesh.bones.Length+" bones");
    }finally{Object.DestroyImmediate(go);}
   }
-  Debug.Log("All three skinned character resources loaded.");
+  Debug.Log("All four dedicated cast character resources loaded.");
  }
 }
 }
