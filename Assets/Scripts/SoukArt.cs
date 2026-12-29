@@ -11,7 +11,7 @@ public sealed class SoukArt : IDisposable {
  if(mats.TryGetValue(key,out var m))return m;
  m=new Material(Shader.Find("Standard")){name=key};m.color=color;m.SetFloat("_Glossiness",.12f);
  if(stone||key=="cedar"||key=="rug"||key=="canvas"||key.StartsWith("linen")||key.StartsWith("sirwal")||key.StartsWith("vest")){
- var tex=SurfaceTextures.Create(key,stone,out var normal);m.mainTexture=tex;textures.Add(tex);m.SetTexture("_BumpMap",normal);m.EnableKeyword("_NORMALMAP");m.SetFloat("_BumpScale",stone?.45f:.20f);textures.Add(normal);
+ var tex=SurfaceTextures.Create(key,stone,out var normal);m.mainTexture=tex;textures.Add(tex);m.SetTexture("_BumpMap",normal);m.EnableKeyword("_NORMALMAP");m.SetFloat("_BumpScale",stone? .45f:.20f);textures.Add(normal);
  m.mainTextureScale=key=="paving"?new Vector2(4,12):stone?new Vector2(2,2):Vector2.one;
  m.SetTextureScale("_BumpMap",m.mainTextureScale);
  }
@@ -152,6 +152,41 @@ public sealed class SoukArt : IDisposable {
   Geometry.Arch(root,"Fortified entrance arch",new Vector3(0,13.50f,-5.32f),Quaternion.identity,1.85f,1.75f,.5f,.75f,17,trim);
   for(int j=-1;j<=1;j+=2)Box(root,"Gate jamb",new Vector3(j*2.08f,11.8f,-5.32f),new Vector3(.48f,3.4f,.76f),trim);
   var bridge=Box(root,"Raised approach bridge",new Vector3(0,4.4f,-14.5f),new Vector3(3.8f,1.05f,17.5f),stone);bridge.localRotation=Quaternion.Euler(-28,0,0);
+  return root;
+ }
+ public Transform BuildObstacle(Transform parent,Vector3 position,CoursePlanner.Kind kind){
+  var root=new GameObject("Market "+kind).transform;root.SetParent(parent,false);root.localPosition=position;
+  var wood=Mat("cedar",new Color(.49f,.31f,.18f));var iron=Mat("iron",new Color(.15f,.15f,.13f));var clay=Mat("terracotta",new Color(.60f,.34f,.20f));
+  var cream=Mat("canvas",new Color(.90f,.83f,.66f));var rug=Mat("rug",new Color(.65f,.20f,.14f));var brass=Mat("brass",new Color(.72f,.48f,.19f));
+  switch(kind){
+   case CoursePlanner.Kind.Barrel:
+    Geometry.Profile(root,"Oak barrel",Vector3.zero,"obstacle barrel",new[]{new Vector3(0,.35f,.35f),new Vector3(.10f,.44f,.44f),new Vector3(.55f,.52f,.52f),new Vector3(1,.44f,.44f),new Vector3(1.08f,.35f,.35f)},wood,24);
+    for(int k=0;k<3;k++)Part(root,"Forged hoop",PrimitiveType.Cylinder,new Vector3(0,.16f+k*.38f,0),new Vector3(k==1?1.06f:.96f,.035f,k==1?1.06f:.96f),iron);
+    Part(root,"Barrel lid",PrimitiveType.Cylinder,new Vector3(0,1.08f,0),new Vector3(.72f,.035f,.72f),wood);
+    break;
+   case CoursePlanner.Kind.Handcart:
+    Box(root,"Cart bed",new Vector3(0,.60f,0),new Vector3(1.26f,.17f,1.16f),wood);
+    Box(root,"Cart load",new Vector3(0,.86f,0),new Vector3(1.03f,.42f,.94f),cream);
+    for(int side=-1;side<=1;side+=2){
+     var wheel=Part(root,"Wooden cart wheel",PrimitiveType.Cylinder,new Vector3(side*.70f,.32f,0),new Vector3(.62f,.075f,.62f),wood);wheel.localRotation=Quaternion.Euler(0,0,90);
+     var hub=Part(root,"Cart wheel hub",PrimitiveType.Cylinder,new Vector3(side*.79f,.32f,0),new Vector3(.25f,.055f,.25f),iron);hub.localRotation=Quaternion.Euler(0,0,90);
+     Box(root,"Cart rails",new Vector3(side*.61f,.80f,0),new Vector3(.08f,.27f,1.19f),wood);
+    }
+    for(int k=0;k<3;k++)Part(root,"Clay cargo",PrimitiveType.Sphere,new Vector3((k-1)*.31f,1.04f,.05f),new Vector3(.29f,.30f,.29f),clay);
+    break;
+   case CoursePlanner.Kind.Canopy:
+   case CoursePlanner.Kind.HangingRug:
+    Box(root,"Suspended timber frame",new Vector3(0,1.93f,0),new Vector3(1.65f,.18f,.85f),wood);
+    Box(root,"Hanging market cloth",new Vector3(0,1.65f,0),new Vector3(1.60f,.48f,.19f),kind==CoursePlanner.Kind.Canopy?cream:rug);
+    for(int side=-1;side<=1;side+=2){
+     Box(root,"Hanging strap",new Vector3(side*.68f,2.50f,0),new Vector3(.035f,1.05f,.04f),iron);
+     Part(root,"Frame rivet",PrimitiveType.Sphere,new Vector3(side*.69f,1.93f,-.43f),Vector3.one*.092f,brass);
+    }
+    break;
+   default:
+    var crate=Box(root,"Cedar shipping crate",new Vector3(0,.55f,0),new Vector3(1.55f,1.1f,1.1f),wood);DecorateCrate(crate);break;
+  }
+  // Procedural props are scenery geometry; runner collisions are swept in code.
   return root;
  }
  public void DecorateCrate(Transform crate){var m=Mat("crate trim",new Color(.23f,.13f,.06f));for(int i=-1;i<=1;i+=2)Box(crate,"Crate brace",new Vector3(i*.38f,0,-.51f),new Vector3(.12f,1,.04f),m);}

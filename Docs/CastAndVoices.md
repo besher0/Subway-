@@ -26,3 +26,6 @@ Alternatively create an **Hara Run / Art Catalog** asset, populate Roadside Char
 A resident is placed outside the running lanes every other segment, faces the corridor, and triggers once per pass within 12 metres. Speech uses a spatial AudioSource, no doppler, and a cooldown while the previous subtitle is active. The fallback mannequin has idle/gesture animation. The Arabic prototype text path supports plain single-line Arabic but needs runtime testing and a full bidi/shaping library for complex mixed-script captions.
 
 Actor recordings and 3D likeness assets are currently **not provided**. Obtain the clean permitted recordings and models; do not extract soundtrack/music from a TV episode.
+
+## Cast setup window
+After importing the model and clean recorded dialogue, choose **Hara Run > Configure Cast**. Drag the supplied model, portrait, voice clip and exact subtitle into the corresponding actor entry. Optionally select compatible idle and greeting animation clips. Save cast catalog; the runtime loads `Resources/HaraArtCatalog` automatically. The editor can generate a simple idle/greeting Animator Controller, and roadside actors pause and resume animations and speech with the run. Enable playable slots only when supplied models have a suitable runner controller. Existing fictional characters remain the fallback.
