@@ -3,7 +3,7 @@ from mathutils import Vector, Matrix
 from pathlib import Path
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene
-scene.render.engine='CYCLES';scene.cycles.device='CPU';scene.cycles.samples=24;scene.cycles.use_denoising=False
+scene.render.engine='CYCLES';scene.cycles.device='CPU';scene.cycles.samples=40;scene.cycles.use_denoising=False
 scene.render.resolution_x=384;scene.render.resolution_y=480;scene.render.resolution_percentage=100
 scene.render.image_settings.file_format='JPEG';scene.render.image_settings.quality=86
 scene.world.color=(.18,.18,.18)
@@ -13,7 +13,7 @@ def light(name,where,power,size,color):
  data=bpy.data.lights.new(name,'AREA');data.energy=power;data.shape='DISK';data.size=size;data.color=color
  o=bpy.data.objects.new(name,data);scene.collection.objects.link(o);o.location=where;look(o,(0,0,1.1))
 light('Key',(-2.2,-3,3.8),460,3,(1,.85,.66));light('Fill',(2,-2.5,2.4),290,2.5,(.77,.88,1));light('Rim',(1,2,2.9),550,2,(1,.67,.40))
-cam=bpy.data.objects.new('Camera',bpy.data.cameras.new('Camera'));scene.collection.objects.link(cam);scene.camera=cam;cam.data.type='ORTHO';cam.data.ortho_scale=1.12;cam.location=(.65,-5.7,1.70);look(cam,(0,0,1.32))
+cam=bpy.data.objects.new('Camera',bpy.data.cameras.new('Camera'));scene.collection.objects.link(cam);scene.camera=cam;cam.data.type='ORTHO';cam.data.ortho_scale=1.09;cam.location=(1.65,-5.7,1.70);look(cam,(0,0,1.44))
 def mat(name,c):
  m=bpy.data.materials.new(name);m.diffuse_color=(*c,1);m.use_nodes=True;p=m.node_tree.nodes.get('Principled BSDF');p.inputs['Base Color'].default_value=(*(x**2.2 for x in c),1);p.inputs['Roughness'].default_value=.78;return m
 bpy.ops.mesh.primitive_plane_add(size=200);floor=bpy.context.object;floor.data.materials.append(mat('warm slate',(.085,.075,.062)));floor.location.z=-.015

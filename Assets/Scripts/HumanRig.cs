@@ -60,18 +60,28 @@ public sealed class HumanRig {
    Rotate("upperleg01"+s,-2,0,-side*7,w);Rotate("lowerleg01"+s,4,0,0,w);Rotate("foot"+s,-2,0,0,w);
   }
  }
- public void Pose(float distance,bool slide,bool jump,float dt){
-  float w=1-Mathf.Exp(-19*Mathf.Max(0,dt));float phase=distance*3.35f;
-  Height(slide?-.43f:jump?-.09f:-.045f+Mathf.Abs(Mathf.Sin(phase))*.035f,w);
-  Rotate("root",slide?-8:jump?4:5,0,0,w);
-  Rotate("spine03",slide?32:jump?7:7,slide?0:Mathf.Sin(phase)*3,0,w);
-  Rotate("spine01",slide?12:0,0,0,w);Rotate("head",slide?-24:-5,0,0,w);
-  for(int i=0;i<2;i++){int side=i==0?1:-1;string s=i==0?".L":".R";float p=phase+i*Mathf.PI,v=Mathf.Sin(p);
-   float leg=slide?(i==0?-65:-30):jump?(i==0?-39:-24):-v*39-4;
-   float knee=slide?(i==0?25:99):jump?60:Mathf.Max(5,Mathf.Sin(p+.95f)*72);
-   Rotate("upperleg01"+s,leg,0,-side*6,w);Rotate("lowerleg01"+s,knee,0,0,w);Rotate("foot"+s,slide?-7:jump?-15:-Mathf.Max(0,v)*16,0,0,w);
-   Rotate("upperarm01"+s,slide?-33:jump?-37:v*28,0,-side*29,w);
-   Rotate("lowerarm01"+s,slide?-10:jump?-38:-26+v*12,0,side*3,w);
+ // Cadence is in steps per second. Limbs blend through takeoff, apex, landing and recovery.
+ public void Pose(float phase,float duck,float air,float landing,float dt){
+  float w=1-Mathf.Exp(-26*Mathf.Max(0,dt));
+  float tuck=Mathf.SmoothStep(0,1,air);
+  float run=(1-duck)*(1-tuck);
+  float swing=Mathf.Sin(phase), bounce=Mathf.Abs(swing);
+  float compress=landing*run;
+  Height((-.052f+.052f*bounce)*run-.052f*tuck-.56f*duck-.075f*compress,w);
+  Rotate("root",3*run-9*duck,4*swing*run,0,w);
+  Rotate("spine03",7+8*tuck+34*duck+9*compress,-9*swing*run,2*swing*run,w);
+  Rotate("spine01",10*duck,0,0,w);
+  Rotate("head",-6-22*duck-6*tuck,4*swing*run,0,w);
+  for(int i=0;i<2;i++){
+   int side=i==0?1:-1;string s=i==0?".L":".R";
+   float v=side*swing, recovery=Mathf.Max(0,side*Mathf.Cos(phase));
+   float knee=run*(9+60*recovery+13*Mathf.Max(0,-v))+tuck*(i==0?67:82)+duck*(i==0?14:118)+26*compress;
+   float leg=run*(-36*v-10)+tuck*(i==0?-62:-18)+duck*(i==0?-66:-74)-13*compress;
+   Rotate("upperleg01"+s,leg,0,-side*6,w);
+   Rotate("lowerleg01"+s,knee,0,0,w);
+   Rotate("foot"+s,-12*recovery*run-15*tuck+duck*(i==0?47:-24),0,0,w);
+   Rotate("upperarm01"+s,run*(v*35+5)+tuck*(i==0?19:-51)+duck*(i==0?-57:15),0,-side*(29-12*duck),w);
+   Rotate("lowerarm01"+s,run*(-25+v*11)-31*tuck+12*duck,0,side*3,w);
   }
  }
 }

@@ -68,7 +68,7 @@ def build(variant):
   if f<.067:return 5
   if f<.563:return 3
   if f<.598 and abs(x)<1.9:return 4
-  return 2
+  return 1 if abs(x)>1.65 else 2
  verts=[]; ws=[]; tris=[[] for _ in palettes[variant]];normals=defaultdict(lambda:[0,0,0])
  for f in groups['body']:
   n=cross(sub(coords[f[1]],coords[f[0]]),sub(coords[f[2]],coords[f[0]]))
@@ -123,6 +123,64 @@ def build(variant):
   for f in lip:
    a=[add([coords[i][k]+.0025*norm(normals[i])[k] for k in range(3)],four({idx['head']:1}))for i in f]
    for j in range(1,len(a)-1):tris[6].extend([a[0],a[j],a[j+1]])
+ # Tailored layers. Each loop has a separate elliptical cross-section and follows the spine.
+ from math import sin,cos,pi
+ size=[1.78,1.73,1.82][variant]/1.78
+ def jacket(y):
+  levels=[(.96,'root'),(1.05,'spine05'),(1.23,'spine03'),(1.40,'spine01')]
+  for (a,l),(b,r) in zip(levels,levels[1:]):
+   if y<=b:
+    u=max(0,(y-a)/(b-a));return four({idx[l]:1-u,idx[r]:u})
+  return four({idx['spine01']:1})
+ def shell(rows,mi,hat=False,tilt=0,flute=0):
+  prev=[];count=48
+  for y,xr,zr,z in rows:
+   ring=[]
+   for j in range(count):
+    u=2*pi*j/count;w=1+flute*sin(12*u+2*y)
+    x=xr*sin(u)*w;yy=(heady+y if hat else y*size)+x*tilt
+    ring.append(add([x,yy,z+zr*cos(u)*w],four({idx['head']:1}) if hat else jacket(y)))
+   if prev:
+    for j in range(count):
+     k=(j+1)%count;tris[mi].extend([prev[j],prev[k],ring[k],prev[j],ring[k],ring[j]])
+   prev=ring
+ def orb(x,y,z,rx,ry,rz,mi,bone):
+  rings=[]
+  for a in range(9):
+   t=pi*(a/8-.5);ring=[]
+   for j in range(16):
+    u=2*pi*j/16
+    ring.append(add([x+rx*cos(t)*sin(u),y+ry*sin(t),z+rz*cos(t)*cos(u)],four({idx[bone]:1}) if bone else jacket(y/size)))
+   if rings:
+    for j in range(16):
+     k=(j+1)%16;tris[mi].extend([rings[j],rings[k],ring[k],rings[j],ring[k],ring[j]])
+   rings=ring
+ # Coat, woven waist wrap and gold braid
+ shell([(.936,.217,.177,.083),(1.04,.205,.157,.097),(1.15,.188,.148,.096),(1.29,.217,.166,.094),(1.405,.232,.155,.084),(1.475,.195,.122,.079),(1.52,.083,.086,.084)],2,flute=.018)
+ for y in [.981,1.006,1.031,1.056,1.081]:
+  r=.239-(y-.98)*.38
+  shell([(y-.018,r-.007,r-.061,.084),(y,r,r-.05,.084),(y+.016,r-.006,r-.061,.084)],4,tilt=.075,flute=.008)
+  if y<1 or y>1.07:shell([(y-.004,r+.001,r-.049,.084),(y+.004,r+.001,r-.049,.084)],9,tilt=.075)
+ for y,z in [(1.135,.245),(1.19,.252),(1.25,.260),(1.31,.261),(1.37,.250),(1.428,.235)]:
+  for side in (-1,1):orb(side*.026,y*size,z,.009,.009,.008,9,None)
+ # Folded scarf worn at neck
+ for j in range(3):
+  r=.14-j*.012
+  shell([(1.464+.025*j,r*.86,r*.88,.087),(1.49+.025*j,r,r,.087),(1.514+.025*j,r*.82,r*.84,.087)],1 if variant!=2 else 4,tilt=.15*(-1)**j,flute=.028)
+ # Fez and wound headcloth, with different silhouettes
+ hat=4 if variant!=2 else 2
+ shell([(.077,.098,.119,.113),(.094,.109,.13,.113),(.172,.092,.109,.113),(.185,.080,.098,.113),(.187,.001,.001,.113)],hat,True,.06)
+ if variant==1:
+  orb(0,heady+.19,.11,.015,.01,.015,6,'head')
+  orb(-.091,heady+.114,.065,.012,.065,.014,6,'head')
+ else:
+  for j in range(4):
+   y=.074+j*.018;r=.115+.007*sin(j)
+   shell([(y-.014,r-.012,r+.006,.11),(y,r,r+.018,.11),(y+.017,r-.012,r+.006,.11)],1 if variant==0 else 3,True,(-1)**j*.13,.012)
+   shell([(y-.003,r+.001,r+.019,.11),(y+.001,r+.001,r+.019,.11)],4 if variant==0 else 9,True,(-1)**j*.13)
+ for side in (-1,1):
+  orb(.034*side,heady+.054,.212 if variant!=1 else .206,.025,.0045,.006,6,'head')
+
  # Build little-endian compressed data with explicit schema. All lengths checked by runtime.
  out=bytearray(b'HRG1')
  def pack(fmt,*args):out.extend(struct.pack('<'+fmt,*args))

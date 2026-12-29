@@ -77,9 +77,10 @@ public sealed class RunnerFigure {
   }
  }
  static void Blend(Transform t,Quaternion target,float weight){t.localRotation=Quaternion.Slerp(t.localRotation,target,weight);}
- public void Pose(float distance,bool slide,bool jump,float dt){
-  if(human!=null){human.Pose(distance,slide,jump,dt);return;}
-  float phase=distance*3.1f,bob=Mathf.Abs(Mathf.Sin(phase))*.035f;
+ public void Pose(float phase,float duck,float air,float landing,float dt){
+  if(human!=null){human.Pose(phase,duck,air,landing,dt);return;}
+  bool slide=duck>.3f,jump=air>.05f;
+  float bob=Mathf.Abs(Mathf.Sin(phase))*.035f;
   float blend=1-Mathf.Exp(-18*Mathf.Max(0,dt));
   Root.localScale=Vector3.one;
   hips.localPosition=Vector3.Lerp(hips.localPosition,new Vector3(0,slide? .45f:jump? .90f:.92f+bob,0),blend);

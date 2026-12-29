@@ -82,6 +82,24 @@ public sealed class SoukArt : IDisposable {
    for(int k=0;k<4;k++){float t=k*Mathf.PI/2;Box(root,"Lantern frame",l+new Vector3(Mathf.Cos(t)*.105f,0,Mathf.Sin(t)*.105f),new Vector3(.025f,.35f,.025f),brass);}
   }
  }
+ // Shallow stone inlays keep every lane at the same gameplay height.
+ var basalt=Mat("basalt",new Color(.31f,.29f,.265f),true);
+ for(int edge=-1;edge<=1;edge+=2){
+  Box(root,"Basalt gutter",new Vector3(edge*3.41f,-.023f,12),new Vector3(.13f,.056f,24),basalt);
+  for(int j=0;j<12;j++){
+   var inlay=Box(root,"Lane inlay",new Vector3(edge*1.2f,-.013f,1+j*2),new Vector3(.145f,.036f,.145f),j%2==0?basalt:cut);
+   inlay.localRotation=Quaternion.Euler(0,45,0);
+  }
+  if(index%2==0){
+   // Projecting wooden bay, carved brackets and vertical lattice.
+   float bayZ=edge>0?9:15;
+   Box(root,"Timber bay",new Vector3(edge*3.72f,4.07f,bayZ),new Vector3(.77f,1.37f,2.95f),wood);
+   Box(root,"Bay recess",new Vector3(edge*3.31f,4.07f,bayZ),new Vector3(.08f,1.02f,2.73f),dark);
+   for(int bar=-8;bar<=8;bar++)Box(root,"Lattice",new Vector3(edge*3.245f,4.07f,bayZ+bar*.16f),new Vector3(.06f,1.06f,.04f),wood);
+   for(int rail=-1;rail<=1;rail++)Box(root,"Bay rail",new Vector3(edge*3.22f,4.07f+rail*.46f,bayZ),new Vector3(.08f,.062f,2.84f),wood);
+   Box(root,"Bay cornice",new Vector3(edge*3.67f,4.78f,bayZ),new Vector3(1.02f,.14f,3.2f),roof);
+  }
+ }
  // The world alternates between covered limestone passages and open-air lanes.
  BuildVignette(root,index,wood,cream,terracotta,brass,green,iron,red);
  if(index%4==0||index%4==1){
