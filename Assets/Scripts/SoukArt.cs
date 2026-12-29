@@ -28,6 +28,7 @@ public sealed class SoukArt : IDisposable {
  var wood=Mat("cedar",new Color(.49f,.31f,.18f));var brass=Mat("brass",new Color(.72f,.48f,.19f));var dark=Mat("recess",new Color(.105f,.084f,.064f));
  var red=Mat("rug",new Color(.65f,.20f,.14f));var cream=Mat("canvas",new Color(.90f,.83f,.66f));var green=Mat("produce",new Color(.39f,.48f,.18f));
  var rng=new Random(index+341);var terracotta=Mat("terracotta",new Color(.60f,.34f,.20f));var iron=Mat("iron",new Color(.15f,.15f,.13f));var amber=Mat("lantern glass",new Color(.98f,.77f,.35f));
+ var plaster=Mat("aged plaster",new Color(.76f,.66f,.52f),true);var blue=Mat("indigo painted wood",new Color(.23f,.35f,.37f));var ochre=Mat("ochre canvas",new Color(.77f,.57f,.28f));
  var olive=Mat("olive",new Color(.36f,.42f,.18f));var roof=Mat("roof tile",new Color(.49f,.31f,.21f),true);
  // Road geometry is flush at Y=0, including tile seams. Sidewalks stay outside all three lanes.
  Box(root,"Worn stone paving",new Vector3(0,-.20f,12),new Vector3(8.15f,.40f,24),paving);
@@ -36,7 +37,7 @@ public sealed class SoukArt : IDisposable {
   for(int j=0;j<4;j++){
    float z=3+j*6,h=5.1f+(float)rng.NextDouble()*1.25f;bool open=(j+index+side+2)%3==0;
    // Actual openings: facade is assembled around the shop instead of painting a dark panel over a solid wall.
-   Box(root,"Upper limestone masonry",new Vector3(side*5.25f,(h+2.85f)*.5f,z),new Vector3(2.4f,h-2.85f,5.98f),stone);
+   Box(root,"Upper limestone masonry",new Vector3(side*5.25f,(h+2.85f)*.5f,z),new Vector3(2.4f,h-2.85f,5.98f),(j+index+2)%4==0?plaster:stone);
    for(int sign=-1;sign<=1;sign+=2)Box(root,"Shop masonry pier",new Vector3(side*5.25f,1.425f,z+sign*2.15f),new Vector3(2.4f,2.85f,1.7f),stone);
    Box(root,"Shop recess back",new Vector3(side*5.04f,1.42f,z),new Vector3(.22f,2.84f,2.60f),dark);
    Geometry.Arch(root,"Carved stone shop arch",new Vector3(side*4.02f,2.00f,z),Quaternion.Euler(0,90,0),1.26f,.64f,.24f,.38f,13,cut);
@@ -50,12 +51,18 @@ public sealed class SoukArt : IDisposable {
     Box(root,"Jamb impost",new Vector3(side*4f,2.02f,z+sign*1.38f),new Vector3(.45f,.13f,.42f),cut);
    }
    if(!open){
-    for(int k=0;k<8;k++)Box(root,"Cedar shutter board",new Vector3(side*4.79f,1.02f,z-1.08f+k*.31f),new Vector3(.13f,2.04f,.30f),wood);
+    var shutter=(j+index)%3==1?blue:wood;
+    for(int k=0;k<8;k++)Box(root,"Cedar shutter board",new Vector3(side*4.79f,1.02f,z-1.08f+k*.31f),new Vector3(.13f,2.04f,.30f),shutter);
+    Box(root,"Shutter handle",new Vector3(side*4.69f,1.02f,z+.10f),new Vector3(.055f,.14f,.07f),brass);
     for(int sign=-1;sign<=1;sign+=2)Box(root,"Shutter iron strap",new Vector3(side*4.70f,1.08f+sign*.57f,z),new Vector3(.08f,.095f,2.48f),iron);
    }else{
     Box(root,"Market counter",new Vector3(side*4.64f,.72f,z),new Vector3(.61f,1.12f,2.24f),wood);
     Box(root,"Counter top",new Vector3(side*4.56f,1.31f,z),new Vector3(.84f,.10f,2.38f),wood);
-    for(int k=0;k<5;k++)Part(root,"Produce bowl",PrimitiveType.Sphere,new Vector3(side*4.53f,1.40f,z-0.8f+k*.4f),new Vector3(.30f,.22f,.30f),k%2==0?green:terracotta);
+    for(int k=0;k<5;k++){
+     float pz=z-.8f+k*.4f;
+     Part(root,"Shallow produce bowl",PrimitiveType.Cylinder,new Vector3(side*4.53f,1.385f,pz),new Vector3(.32f,.055f,.32f),terracotta);
+     for(int f=0;f<4;f++)Part(root,"Individual market fruit",PrimitiveType.Sphere,new Vector3(side*4.53f+(f%2-.5f)*.12f,1.48f,pz+(f/2-.5f)*.12f),Vector3.one*.135f,k%2==0?green:ochre);
+    }
    }
    // Timber windows, reveals and shutters.
    for(int sign=-1;sign<=1;sign+=2){
@@ -66,9 +73,9 @@ public sealed class SoukArt : IDisposable {
     Box(root,"Projecting window sill",new Vector3(side*3.96f,3.4f,wz),new Vector3(.36f,.15f,.99f),cut);
    }
    if((j+index)%2==0){
-    var awning=Box(root,"Sloped canvas awning",new Vector3(side*3.82f,2.80f,z),new Vector3(.82f,.06f,3.30f),j%2==0?cream:red);awning.localRotation=Quaternion.Euler(0,0,side*14);
+    var awning=Box(root,"Sloped canvas awning",new Vector3(side*3.82f,2.80f,z),new Vector3(.82f,.06f,3.30f),(j+index)%3==0?ochre:j%2==0?cream:red);awning.localRotation=Quaternion.Euler(0,0,side*14);
     for(int sign=-1;sign<=1;sign+=2){Box(root,"Awning bracket",new Vector3(side*3.87f,2.65f,z+sign*1.5f),new Vector3(.72f,.055f,.055f),wood);}
-    Box(root,"Canvas valance",new Vector3(side*3.44f,2.65f,z),new Vector3(.055f,.20f,3.30f),j%2==0?cream:red);
+    Box(root,"Canvas valance",new Vector3(side*3.44f,2.65f,z),new Vector3(.055f,.20f,3.30f),(j+index)%3==0?ochre:j%2==0?cream:red);
    }else{
     Box(root,"Woven rug",new Vector3(side*3.96f,1.48f,z+2.15f),new Vector3(.065f,1.78f,1.02f),red);
     Box(root,"Rug wooden bar",new Vector3(side*3.96f,2.4f,z+2.15f),new Vector3(.15f,.075f,1.16f),wood);

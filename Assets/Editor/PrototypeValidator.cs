@@ -5,6 +5,7 @@ namespace HaraRun {
   [MenuItem("Hara Run/Validate Prototype Assets")]
   public static void Validate(){
    int rows=0,errors=0;
+   if(RunnerRules.Score(100.8f,10,0)!=200||RunnerRules.Score(100.8f,10,200)!=400||Mathf.Abs(RunnerRules.DistanceBonus(10,.1f,.05f)-.5f)>.0001f||RunnerRules.DistanceBonus(10,.1f,0)!=0){Debug.LogError("Score multiplier regression.");errors++;}
    for(int seed=1;seed<=4;seed++)for(int segment=0;segment<500;segment++){
     var a=CoursePlanner.Plan(seed,segment);var b=CoursePlanner.Plan(seed,segment);
     if(a.Length!=CoursePlanner.RowsPerSegment)errors++;
