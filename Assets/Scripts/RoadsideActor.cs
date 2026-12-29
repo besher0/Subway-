@@ -15,13 +15,13 @@ public sealed class RoadsideActor {
  public readonly string Name,Caption;
  public readonly Texture2D Portrait;
  readonly RunnerFigure figure;readonly AudioSource source;readonly Animator[] animators;readonly List<int> greetingAnimators=new List<int>();readonly float[] animatorSpeeds;static readonly int GreetingParam=Animator.StringToHash("Greeting");
- readonly float phase;
+ readonly float phase;readonly Quaternion restFacing;float localTime;
  public bool Triggered{get;private set;}
  float greeting;bool paused;
  static readonly string[] Merchant={"يا هلا بأهل حلب!","تفضل دوق من فستقنا!","على مهلك يا جار!","من هون طريق القلعة!"};
  static readonly string[] Keeper={"دير بالك عالطريق!","شد حيلك يا بطل!","الله يعطيك العافية!","لسا فيك تسبق الحارس!"};
  public RoadsideActor(SoukArt art,Transform parent,Vector3 position,int side,int role,RoadsideCharacter data,int visit=0){
-  var root=new GameObject("Roadside resident");Root=root.transform;Root.SetParent(parent,false);Root.localPosition=position;Root.localRotation=Quaternion.Euler(0,side>0?-90:90,0);
+  var root=new GameObject("Roadside resident");Root=root.transform;Root.SetParent(parent,false);Root.localPosition=position;Root.localRotation=Quaternion.Euler(0,side>0?-90:90,0);restFacing=Root.localRotation;
   bool imported=data!=null&&data.prefab;
   if(imported){
    var model=UnityEngine.Object.Instantiate(data.prefab,Root);model.transform.localPosition=Vector3.zero;model.transform.localRotation=Quaternion.identity;
@@ -31,11 +31,18 @@ public sealed class RoadsideActor {
   Name=HaraCast.ResidentName(role)+(imported?"":" (نموذج مؤقت)");
   Root.name=Name;
   Caption=data!=null&&!string.IsNullOrWhiteSpace(data.caption)?data.caption:role==0?Merchant[visit%Merchant.Length]:Keeper[visit%Keeper.Length];
-  Portrait=imported&&data!=null?data.portrait:null;
+  Portrait=imported&&data!=null?data.portrait:HaraCast.ModelPortrait(HaraCast.ResidentId(role));
   if(data!=null&&data.voiceClip){source=root.AddComponent<AudioSource>();source.clip=data.voiceClip;source.playOnAwake=false;source.spatialBlend=.65f;source.minDistance=5;source.maxDistance=28;source.rolloffMode=AudioRolloffMode.Linear;source.dopplerLevel=0;}
   phase=position.z*.23f;
  }
- public void Tick(float dt){if(paused)return;greeting=Mathf.Max(0,greeting-dt);if(figure!=null)figure.Idle(Time.time+phase,greeting>0);if(greeting<=0)SetGreeting(false);}
+ public void Tick(float dt,Vector3 playerPosition){
+  if(paused)return;localTime+=dt;greeting=Mathf.Max(0,greeting-dt);
+  Vector3 look=playerPosition-Root.position;look.y=0;
+  Quaternion target=restFacing;
+  if(look.sqrMagnitude<100&&look.sqrMagnitude>.001f){var localDirection=Root.parent.InverseTransformDirection(look);target=Quaternion.RotateTowards(restFacing,Quaternion.LookRotation(localDirection),42f);}
+  Root.localRotation=Quaternion.Slerp(Root.localRotation,target,1-Mathf.Exp(-5*dt));
+  if(figure!=null)figure.Idle(localTime+phase,greeting>0);if(greeting<=0)SetGreeting(false);
+ }
  public float Speak(){Triggered=true;greeting=source?Mathf.Clamp(source.clip.length+.2f,2.4f,8f):2.8f;SetGreeting(true);if(source)source.Play();return greeting;}
  void SetGreeting(bool value){foreach(int i in greetingAnimators)if(animators[i])animators[i].SetBool(GreetingParam,value);}
  public void Pause(bool pause){if(paused==pause)return;paused=pause;if(source){if(pause)source.Pause();else source.UnPause();}if(animators!=null)for(int i=0;i<animators.Length;i++)if(animators[i])animators[i].speed=pause?0:animatorSpeeds[i];}

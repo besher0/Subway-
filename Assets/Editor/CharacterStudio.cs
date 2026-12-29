@@ -71,6 +71,25 @@ public sealed class CharacterStudio : EditorWindow {
   }
   if(skin)EditorGUILayout.LabelField("Mesh",skin.sharedMesh.vertexCount+" vertices / "+skin.bones.Length+" bones");
   if(GUILayout.Button("Export portrait PNG from this mesh"))ExportPortrait();
+  if(GUILayout.Button("Generate all 12 in-game model portraits"))ExportAll();
+ }
+ void ExportAll(){
+  int oldSelected=selected,oldPose=pose;float oldFrame=frame,oldAngle=angle,oldZoom=zoom;bool oldAnimate=animate;animate=false;
+  int count=0;
+  try{
+   for(int i=0;i<12;i++){
+    selected=i;Load();if(!rigIsReady())throw new System.Exception("Cannot load "+Id+": "+error);
+    pose=0;frame=0;
+    string folder="Assets/Resources/Cast/"+Id;Directory.CreateDirectory(folder);
+    string path=folder+"/ModelPortrait.png";Rect rect=new Rect(0,0,384,384);
+    preview.BeginStaticPreview(rect);Draw(rect,true);var tex=preview.EndStaticPreview();
+    if(!tex)throw new System.Exception("No portrait rendered for "+Id);
+    try{File.WriteAllBytes(path,tex.EncodeToPNG());}finally{DestroyImmediate(tex);}
+    count++;
+   }
+  }catch(System.Exception ex){Debug.LogException(ex);}
+  finally{AssetDatabase.Refresh();selected=oldSelected;Load();pose=oldPose;frame=oldFrame;angle=oldAngle;zoom=oldZoom;animate=oldAnimate;Repaint();}
+  Debug.Log("Generated "+count+"/12 provisional model portraits.");
  }
  void ExportPortrait(){
   if(!rigIsReady())return;

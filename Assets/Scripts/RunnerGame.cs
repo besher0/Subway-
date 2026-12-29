@@ -10,6 +10,7 @@ public sealed class RunnerGame : MonoBehaviour {
  float LocalDistance=>distance-originZ;
  Texture2D menuArt,rosterArt,abbasPhoto,samerPhoto;
  readonly Texture2D[] humanPortraits=new Texture2D[3];
+ readonly Texture2D[] modelPortraits=new Texture2D[3];int portraitIndex;bool portraitsDone;
  Font arabicFont;
  bool castReferences;
  readonly RoadsideCharacter[] defaultCast=new RoadsideCharacter[HaraCast.RoadsideCount];
@@ -102,6 +103,7 @@ public sealed class RunnerGame : MonoBehaviour {
   return (x<200&&y>=102&&y<=198)||(x>safe.width/scale-85&&y<=56);
  }
  void Update(){
+ if(menu&&!portraitsDone&&cam)BuildMenuPortrait();
  if(Input.GetKeyDown(KeyCode.R)&&!settings&&!castReferences){menu=false;Setup();return;}
  if(Input.GetKeyDown(KeyCode.Escape)){if(settings){settings=false;PlayerPrefs.Save();}else if(castReferences)castReferences=false;else if(!menu&&!ended)paused=!paused;}
  if(ended||paused||menu||settings||castReferences){if(ended&&!menu)effects.Tick(Mathf.Min(Time.deltaTime,.1f));if(characterAnimator)characterAnimator.speed=0;pursuer?.Pause(true);audioFx.SetAmbience(false,false);tracking=false;if(!residentsPaused){foreach(var resident in residents)resident.Pause(true);residentsPaused=true;}return;}
@@ -227,7 +229,7 @@ public sealed class RunnerGame : MonoBehaviour {
   for(int i=residents.Count-1;i>=0;i--){
    var resident=residents[i];if(!resident.Root||resident.Root.position.z<LocalDistance-35){residents.RemoveAt(i);continue;}
    float ahead=resident.Root.position.z-LocalDistance;
-   if(ahead<35&&ahead>-15)resident.Tick(dt);
+   if(ahead<35&&ahead>-15)resident.Tick(dt,player.position);
    if(!resident.Triggered&&ahead<12&&ahead>-2&&activeResident==null){activeResident=resident;subtitleTime=resident.Speak();}
   }
  }
@@ -258,6 +260,12 @@ public sealed class RunnerGame : MonoBehaviour {
   ArLabel(new Rect(x+10,y+ch+138,panel-20,25),"الصور: أحمد زاير - CC BY 2.0",label);
   if(ArButton(new Rect(x+panel*.25f,y+ch+166,panel*.5f,36),"رجوع"))castReferences=false;
  }
+ void BuildMenuPortrait(){
+  if(portraitIndex>=HaraCast.PlayerCount){portraitsDone=true;return;}
+  int i=portraitIndex++;string id=HaraCast.PlayerId(i);
+  var supplied=artCatalog?artCatalog.Character(i):null;if(!supplied)supplied=HaraCast.RunnerPrefab(id);
+  if(!supplied){var saved=HaraCast.ModelPortrait(id);if(saved)modelPortraits[i]=saved;else modelPortraits[i]=CastPortraitRenderer.Render(id,i);}
+ }
  void DrawMainMenu(float w,float h){
   if(menuArt)GUI.DrawTexture(new Rect(0,0,w,h),menuArt,ScaleMode.ScaleAndCrop);
   float panelW=Mathf.Min(w-28,510),left=(w-panelW)*.5f;
@@ -281,7 +289,8 @@ public sealed class RunnerGame : MonoBehaviour {
    var model=artCatalog?artCatalog.Character(i):null;if(!model)model=HaraCast.RunnerPrefab(HaraCast.PlayerId(i));
    var portrait=artCatalog?artCatalog.Portrait(i):null;if(!portrait)portrait=HaraCast.Portrait(HaraCast.PlayerId(i));
    bool preview=!model||!portrait;
-   if(preview)portrait=humanPortraits[i];
+   if(!model)portrait=modelPortraits[i]?modelPortraits[i]:humanPortraits[i];
+   else if(!portrait)portrait=humanPortraits[i];
    if(portrait)GUI.DrawTexture(new Rect(x+3,cardY+3,cardW-6,cardH-2),portrait,ScaleMode.ScaleAndCrop);
    else if(rosterArt)GUI.DrawTextureWithTexCoords(new Rect(x+3,cardY+3,cardW-6,cardH-2),rosterArt,new Rect(i/3f,.13f,1/3f,.78f));
    else ArLabel(new Rect(x+3,cardY+3,cardW-6,cardH-2),HaraCast.PlayerName(i),center);
@@ -296,5 +305,5 @@ public sealed class RunnerGame : MonoBehaviour {
   if(daily.Ready&&ArButton(new Rect(left,h-133,panelW,28),"استلم 50 ليرة")){wallet+=daily.Claim();PlayerPrefs.SetInt("HaraRunWallet",wallet);PlayerPrefs.Save();}
   if(ArButton(new Rect(left,h-70,panelW,50),"ابدأ الركض")){menu=false;Setup();}
  }
- void OnDestroy(){daily?.Flush();PlayerPrefs.Save();ui?.Dispose();if(world)Destroy(world.gameObject);if(cam)Destroy(cam.gameObject);if(sun)Destroy(sun.gameObject);if(cycleSky){if(RenderSettings.skybox==cycleSky)RenderSettings.skybox=null;Destroy(cycleSky);}art?.Dispose();loot?.Dispose();}
+ void OnDestroy(){daily?.Flush();PlayerPrefs.Save();ui?.Dispose();foreach(var portrait in modelPortraits)if(portrait&&portrait.name.StartsWith("Runtime portrait "))Destroy(portrait);if(world)Destroy(world.gameObject);if(cam)Destroy(cam.gameObject);if(sun)Destroy(sun.gameObject);if(cycleSky){if(RenderSettings.skybox==cycleSky)RenderSettings.skybox=null;Destroy(cycleSky);}art?.Dispose();loot?.Dispose();}
  }}
