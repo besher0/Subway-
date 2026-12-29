@@ -17,6 +17,31 @@ public static class HumanRigValidation {
     if(mesh.sharedMesh.uv.Length!=mesh.sharedMesh.vertexCount||mesh.sharedMesh.tangents.Length!=mesh.sharedMesh.vertexCount)throw new System.Exception("Missing character surface coordinates "+i);
     var baked=new Mesh();
     try{
+     rig.Expression(0,0,0);
+     mesh.BakeMesh(baked);
+     var rest=baked.vertices;
+     foreach(string shape in new[]{"Blink","JawOpen","Smile"}){
+      int index=mesh.sharedMesh.GetBlendShapeIndex(shape);
+      if(index<0)throw new System.Exception(id+" missing "+shape);
+      mesh.SetBlendShapeWeight(index,100);
+      mesh.BakeMesh(baked);
+      var posed=baked.vertices;
+      int count=0;
+      for(int k=0;k<rest.Length;k++){
+       float delta=Vector3.Distance(rest[k],posed[k]);
+       if(!(delta<.03f))throw new System.Exception(id+" excessive "+shape);
+       if(delta>.0001f)count++;
+      }
+      if(count<12)throw new System.Exception(id+" inactive "+shape);
+      mesh.SetBlendShapeWeight(index,0);
+     }
+     if(i<4){
+      rig.Pose(0,1,0,0,1);
+      mesh.BakeMesh(baked);
+      baked.RecalculateBounds();
+      if(baked.bounds.max.y>1.365f||Mathf.Abs(baked.bounds.min.y)>.045f)
+       throw new System.Exception(id+" slide outside street clearance "+baked.bounds);
+     }
      for(int frame=0;frame<32;frame++){
       float turn=frame*Mathf.PI/6;
       float jump=frame>=12&&frame<20?(frame-12)/7f:-1;

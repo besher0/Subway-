@@ -29,3 +29,10 @@ Actor recordings and 3D likeness assets are currently **not provided**. Obtain t
 
 ## Cast setup window
 After importing the model and clean recorded dialogue, choose **Hara Run > Configure Cast**. Drag the supplied model, portrait, voice clip and exact subtitle into the corresponding actor entry. Optionally select compatible idle and greeting animation clips. Save cast catalog; the runtime loads `Resources/HaraArtCatalog` automatically. The editor can generate a simple idle/greeting Animator Controller, and roadside actors pause and resume animations and speech with the run. Enable playable slots only when supplied models have a suitable runner controller. Existing fictional characters remain the fallback.
+
+## Face motion and testing
+
+- In Hara Run > Character Studio, select Blink or Speech preview for a close-up. Turn off Animate and scrub Time to inspect the shapes. Speech preview uses a synthetic motion curve and emits no audio.
+- Hara Run > Validate 3D Characters checks all three facial shapes per mesh and measures full-slide clearance for the three runners and the chaser.
+- A roadside recording can be assigned independently of the model in Configure Cast or placed in Assets/Resources/Cast/<id>/Voice.wav. The built-in meshes use the audio level to open the jaw. Imported meshes can expose JawOpen or jawOpen with a 0–100 weight range. Leave this channel unkeyed in the imported controller.
+- With no audio, the resident smiles and waves without speech. This is amplitude-driven motion and does not infer phonemes.

@@ -26,7 +26,7 @@ public static class HaraCast {
   var model=supplied!=null&&supplied.prefab?supplied.prefab:RunnerPrefab(id);
   var portrait=supplied!=null&&supplied.portrait?supplied.portrait:Portrait(id);
   var voice=supplied!=null&&supplied.voiceClip?supplied.voiceClip:Resources.Load<AudioClip>("Cast/"+id+"/Voice");
-  return new RoadsideCharacter{displayName=ResidentName(slot),prefab=model,portrait=model?portrait:null,voiceClip=model?voice:null,caption=supplied!=null&&!string.IsNullOrWhiteSpace(supplied.caption)?supplied.caption:ResidentLine(slot)};
+  return new RoadsideCharacter{displayName=ResidentName(slot),prefab=model,portrait=model?portrait:null,voiceClip=voice,caption=supplied!=null&&!string.IsNullOrWhiteSpace(supplied.caption)?supplied.caption:ResidentLine(slot)};
  }
 }
 }

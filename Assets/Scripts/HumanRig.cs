@@ -8,6 +8,7 @@ namespace HaraRun {
 /// The small compressed assets are loaded once; residents share mesh/material data.</summary>
 public sealed class HumanRig {
  sealed class Model {
+  public readonly Vector3[] soles=new Vector3[8];
   public string[] names;public int[] parents;public Vector3[] heads;public Mesh mesh;public Material[] materials;public CastCharacterDetail.Profile profile;
  }
  static readonly Dictionary<string,Model> cache=new Dictionary<string,Model>();
@@ -18,7 +19,15 @@ public sealed class HumanRig {
  readonly Vector3 pelvisRest;
  readonly Transform rigRoot;
  readonly Transform[] ankles=new Transform[2];
- readonly Vector3[] soleCenters=new Vector3[2];
+ readonly Vector3[] soles;
+ readonly SkinnedMeshRenderer skin;
+ float smileWeight,runTime;
+ public void Expression(float blink,float jaw,float smile){
+  if(skin.sharedMesh.blendShapeCount<3)return;
+  skin.SetBlendShapeWeight(0,100*Mathf.Clamp01(blink));
+  skin.SetBlendShapeWeight(1,100*Mathf.Clamp01(jaw));
+  skin.SetBlendShapeWeight(2,100*Mathf.Clamp01(smile));
+ }
  float pelvisOffset;readonly CastCharacterDetail.Profile profile;
  HumanRig(Model model,Transform parent){
   profile=model.profile;
@@ -29,12 +38,9 @@ public sealed class HumanRig {
   }
   rigRoot=parent;
   pelvisRest=joints["root"].localPosition;
-  for(int side=0;side<2;side++){
-   var foot=ankles[side]=joints[side==0?"foot.L":"foot.R"];
-   Vector3 rest=parent.InverseTransformPoint(foot.position);
-   soleCenters[side]=new Vector3(0,-rest.y,.073f);
-  }
-  var skin=new GameObject("Skinned human").AddComponent<SkinnedMeshRenderer>();skin.transform.SetParent(parent,false);
+  soles=model.soles;
+  ankles[0]=joints["foot.L"];ankles[1]=joints["foot.R"];
+  skin=new GameObject("Skinned human").AddComponent<SkinnedMeshRenderer>();skin.transform.SetParent(parent,false);
   skin.sharedMesh=model.mesh;skin.sharedMaterials=model.materials;skin.bones=bones;skin.rootBone=bones[0];skin.localBounds=new Bounds(new Vector3(0,.35f,0),new Vector3(2.6f,3.2f,2.6f));skin.quality=SkinQuality.Bone4;
   Idle(0,false,1);
  }
@@ -67,7 +73,22 @@ public sealed class HumanRig {
    }
    // Stable rest-space UVs follow the skinned vertices; use a low-contrast detail map to avoid conspicuous projection seams.
    var uv=new Vector2[vertices];for(int i=0;i<vertices;i++){var p=points[i];uv[i]=new Vector2((p.x*.79f+p.z*.61f)*4f,p.y*4f+(p.x*.18f-p.z*.23f)*4f);}
-   mesh.uv=uv;mesh.RecalculateNormals();mesh.RecalculateTangents();mesh.RecalculateBounds();m.mesh=mesh;return m;
+   mesh.uv=uv;mesh.RecalculateNormals();mesh.RecalculateTangents();mesh.RecalculateBounds();FaceMotion.Build(mesh,points,m.heads[Array.IndexOf(m.names,"head")]);
+   // Measure both boots in bind space. Retain four support points per foot for pitch and roll.
+   for(int side=0;side<2;side++){
+    var ankle=m.heads[Array.IndexOf(m.names,side==0?"foot.L":"foot.R")];
+    for(int k=0;k<4;k++){
+     Vector3 direction=new Vector3((k&1)==0?-.32f:.32f,-1,(k&2)==0?-.6f:.6f);
+     float best=float.NegativeInfinity;
+     foreach(var p in points){
+      if(p.y>.018f||p.x*ankle.x<=0)continue;
+      float score=Vector3.Dot(p-ankle,direction);
+      if(score>best){best=score;m.soles[side*4+k]=p-ankle;}
+     }
+     if(float.IsNegativeInfinity(best))m.soles[side*4+k]=new Vector3(0,-ankle.y,(k&2)==0?-.08f:.22f);
+    }
+   }
+   m.mesh=mesh;return m;
   }
  }
  void Rotate(string name,float x,float y,float z,float blend){if(joints.TryGetValue(name,out var b))b.localRotation=Quaternion.Slerp(b.localRotation,Quaternion.Euler(x,y,z),blend);}
@@ -78,16 +99,16 @@ public sealed class HumanRig {
  // Use the boot's heel and toe, independent of the previous frame's correction.
  void GroundFeet(float air,float lift){
   float lowest=float.PositiveInfinity;
-  for(int i=0;i<2;i++){
-   var ankle=ankles[i];
-   Vector3 heel=rigRoot.InverseTransformPoint(ankle.TransformPoint(soleCenters[i]-Vector3.forward*.145f));
-   Vector3 toe=rigRoot.InverseTransformPoint(ankle.TransformPoint(soleCenters[i]+Vector3.forward*.145f));
-   lowest=Mathf.Min(lowest,Mathf.Min(heel.y,toe.y));
+  for(int i=0;i<soles.Length;i++){
+   Vector3 p=rigRoot.InverseTransformPoint(ankles[i/4].TransformPoint(soles[i]));
+   lowest=Mathf.Min(lowest,p.y);
   }
   float offset=Mathf.Clamp(lift-lowest,-.23f,.23f);
   joints["root"].localPosition+=Vector3.up*offset*(1-Mathf.SmoothStep(0,1,air*5));
  }
- public void Idle(float time,bool greeting,float dt){
+ public void Idle(float time,bool greeting,float dt,float jaw=0){
+  smileWeight=Mathf.Lerp(smileWeight,greeting?.85f:0,1-Mathf.Exp(-7*dt));
+  Expression(FaceMotion.Blink(time,profile.phase),jaw,smileWeight);
   float w=1-Mathf.Exp(-16*Mathf.Max(0,dt));
   Height(Mathf.Sin(time*1.6f)*.006f,w);Rotate("root",0,0,0,w);Rotate("spine03",0,Mathf.Sin(time*.8f)*2,0,w);Rotate("spine01",0,0,0,w);Rotate("head",profile.nod*Mathf.Sin(time*2.1f)*(greeting?1:.2f),Mathf.Sin(time*1.1f+profile.phase)*5,0,w);
   for(int i=0;i<2;i++){int side=i==0?1:-1;string s=i==0?".L":".R";bool wave=greeting&&i==profile.hand;
@@ -99,18 +120,23 @@ public sealed class HumanRig {
  }
  // Cadence is in steps per second. Limbs blend through takeoff, apex, landing and recovery.
  public void Pose(float phase,float duck,float air,float landing,float dt,float jumpPhase=-1){
-  float w=1-Mathf.Exp(-26*Mathf.Max(0,dt));
+  runTime+=dt;
+  Expression(FaceMotion.Blink(runTime,profile.phase),.09f+.07f*Mathf.Sin(phase),0);
+  float w=1-Mathf.Exp(-Mathf.Lerp(26f,38f,duck)*Mathf.Max(0,dt));
   float tuck=Mathf.SmoothStep(0,1,air);
   float launch=jumpPhase>=0?Mathf.Sin(Mathf.PI*Mathf.Clamp01(jumpPhase/.50f)):0;
   float reach=jumpPhase>=.5f?Mathf.Sin(Mathf.PI*Mathf.Clamp01((jumpPhase-.5f)/.5f)):0;
   // Shape takeoff and descent independently, even at the same height.
   tuck=Mathf.Clamp01(tuck+.18f*launch-.24f*reach);
+  // Preserve the tucked silhouette until the landing, even during a fast drop.
+  float flight=jumpPhase<0?0:Mathf.SmoothStep(0,1,Mathf.Min(jumpPhase/.17f,(1-jumpPhase)/.19f));
+  tuck=Mathf.Max(tuck,.74f*flight);
   float run=(1-duck)*(1-tuck);
   float swing=Mathf.Sin(phase), bounce=Mathf.Abs(swing);
   float compress=landing*run;
   Height((-.052f+.052f*bounce)*run-.052f*tuck-.56f*duck-.075f*compress,w);
-  Rotate("root",3*run-9*duck,4*swing*run,0,w);
-  Rotate("spine03",7+8*tuck+34*duck+9*compress+8*launch-6*reach,-9*swing*run,2*swing*run,w);
+  Rotate("root",3*run-9*duck,4*swing*run+12*duck,-6*duck,w);
+  Rotate("spine03",7+8*tuck+34*duck+9*compress+8*launch-6*reach,-9*swing*run-18*duck,2*swing*run+4*duck,w);
   Rotate("spine01",10*duck,0,0,w);
   Rotate("head",-6-22*duck-6*tuck,4*swing*run,0,w);
   for(int i=0;i<2;i++){
@@ -125,7 +151,7 @@ public sealed class HumanRig {
    Rotate("lowerleg01"+s,knee,0,0,w);
    Rotate("foot"+s,(18*stance-22*recovery)*run-15*tuck+duck*(i==0?47:-24),0,0,w);
    Rotate("upperarm01"+s,run*(v*35+5)+tuck*(i==0?19:-51) +duck*(i==0?-57:15)-10*launch+10*reach,0,-side*(29-12*duck),w);
-   Rotate("lowerarm01"+s,run*(-72+v*16)-31*tuck+12*duck,0,side*3,w);
+   Rotate("lowerarm01"+s,run*(-72+v*16)-42*tuck+duck*(i==0?-38:-14),0,side*3,w);
   }
   GroundFeet(air,.018f*run*bounce*bounce);
  }

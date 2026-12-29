@@ -69,9 +69,9 @@ public sealed class RunnerFigure {
  }
  static Transform Joint(Transform parent,string name,Vector3 local){var t=new GameObject(name).transform;t.SetParent(parent,false);t.localPosition=local;return t;}
  public void Pause(bool value){if(importedAnimator)importedAnimator.speed=value?0:importedSpeed;}
- public void Idle(float time,bool greeting){
+ public void Idle(float time,bool greeting,float jaw=0,float dt=-1){
   if(imported)return;
-  if(human!=null){human.Idle(time,greeting,Time.deltaTime);return;}
+  if(human!=null){human.Idle(time,greeting,dt<0?Time.deltaTime:dt,jaw);return;}
   hips.localPosition=new Vector3(0,.92f+Mathf.Sin(time*1.6f)*.008f,0);
   torso.localRotation=Quaternion.Euler(0,Mathf.Sin(time*.8f)*4f,0);
   head.localRotation=Quaternion.Euler(0,Mathf.Sin(time*1.1f)*7f,0);

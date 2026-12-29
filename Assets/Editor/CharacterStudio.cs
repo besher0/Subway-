@@ -4,7 +4,7 @@ using System.IO;
 namespace HaraRun {
 /// Inspect the actual runtime mesh and skinning without entering a run or editing a scene.
 public sealed class CharacterStudio : EditorWindow {
- static readonly string[] Poses={"Idle","Run","Jump","Slide","Greeting"};
+ static readonly string[] Poses={"Idle","Run","Jump","Slide","Greeting","Speech preview","Blink"};
  PreviewRenderUtility preview;
  GameObject subject;HumanRig rig;SkinnedMeshRenderer skin;Mesh baked;
  int selected,pose;float angle=0,zoom=0,frame;bool animate=true;
@@ -32,7 +32,11 @@ public sealed class CharacterStudio : EditorWindow {
  bool rigIsReady()=>rig!=null&&skin&&baked;
  void SetPose(){
   if(!rigIsReady())return;
-  if(pose==0||pose==4)rig.Idle(frame,pose==4,1);
+  if(pose==0||pose>=4){
+   rig.Idle(frame,pose==4,1);
+   if(pose==5)rig.Expression(0,FaceMotion.PreviewSpeech(frame),.34f);
+   if(pose==6)rig.Expression(Mathf.Pow(Mathf.Max(0,Mathf.Cos(frame*5)),8),0,0);
+  }
   else if(pose==1)rig.Pose(frame*2*Mathf.PI/.625f,0,0,0,1);
   else if(pose==2){float u=Mathf.Repeat(frame,.86f)/.86f;rig.Pose(0,0,4*u*(1-u),0,1,u);}
   else{float u=Mathf.Repeat(frame,1.05f)/1.05f;rig.Pose(0,Mathf.SmoothStep(0,1,Mathf.Min(u/.12f,(1-u)/.15f)),0,0,1);}
@@ -42,8 +46,8 @@ public sealed class CharacterStudio : EditorWindow {
   if(!rigIsReady())return;SetPose();
   var bounds=skin.sharedMesh.bounds;float height=Mathf.Max(.1f,bounds.size.y);
   var camera=preview.camera;camera.clearFlags=CameraClearFlags.Color;camera.backgroundColor=new Color(.13f,.15f,.17f);
-  float framing=portrait?.46f:Mathf.Lerp(1.10f,.36f,zoom);
-  Vector3 target=new Vector3(0,portrait?height*.81f:Mathf.Lerp(height*.5f,height*.80f,zoom),.05f);
+  float framing=portrait?.46f:Mathf.Lerp(1.10f,.21f,zoom);
+  Vector3 target=new Vector3(0,portrait?height*.81f:Mathf.Lerp(height*.5f,height*.89f,zoom),.05f);
   float distance=height*framing/(2*Mathf.Tan(17*Mathf.Deg2Rad));distance*=Mathf.Max(1,rect.height/Mathf.Max(1,rect.width));
   camera.transform.position=target+new Vector3(0,.025f,distance);camera.transform.LookAt(target);
   camera.nearClipPlane=.03f;camera.farClipPlane=20;
@@ -58,8 +62,9 @@ public sealed class CharacterStudio : EditorWindow {
   int next=EditorGUILayout.Popup("Character",selected,labels);if(next!=selected){selected=next;angle=0;zoom=0;Load();}
   if(subject==null&&error==null)Load();
   if(error!=null){EditorGUILayout.HelpBox(error,MessageType.Error);if(GUILayout.Button("Reload"))Load();return;}
-  int nextPose=EditorGUILayout.Popup("Pose",pose,Poses);if(nextPose!=pose){pose=nextPose;frame=0;}
+  int nextPose=EditorGUILayout.Popup("Pose",pose,Poses);if(nextPose!=pose){pose=nextPose;frame=0;if(pose>=5)zoom=1;}
   animate=EditorGUILayout.Toggle("Animate",animate);
+  if(!animate)frame=EditorGUILayout.Slider("Time (seconds)",frame,0,4);
   angle=EditorGUILayout.Slider("Rotation",angle,-180,180);zoom=EditorGUILayout.Slider("Face zoom",zoom,0,1);
   var rect=GUILayoutUtility.GetRect(160,1000,220,1000,GUILayout.ExpandWidth(true),GUILayout.ExpandHeight(true));
   var evt=Event.current;

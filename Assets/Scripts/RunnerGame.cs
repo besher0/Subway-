@@ -132,7 +132,7 @@ public sealed class RunnerGame : MonoBehaviour {
  awardTime=Mathf.Max(0,awardTime-dt);
  effects.Tick(dt);
  lootClock=Mathf.Repeat(lootClock+dt,Mathf.PI*2);coinAngle=Mathf.Repeat(coinAngle+dt*150f,360f);
- for(int i=pickups.Count-1;i>=0;i--){var t=pickups[i].t;if(!t||t.position.z<LocalDistance-3){pickups.RemoveAt(i);continue;}if(magnet>0&&pickups[i].kind==0&&t.position.z>LocalDistance-.7f&&t.position.z<LocalDistance+8){var target=player.position+Vector3.up*.85f+Vector3.forward*.25f;t.position=Vector3.MoveTowards(t.position,target,dt*24);}
+ for(int i=pickups.Count-1;i>=0;i--){var t=pickups[i].t;if(!t||t.position.z<LocalDistance-3){pickups.RemoveAt(i);continue;}if(magnet>0&&pickups[i].kind==0&&t.position.z>LocalDistance-.7f&&t.position.z<LocalDistance+8){var target=player.position+Vector3.up*.85f+Vector3.forward*.25f;t.position=Vector3.MoveTowards(t.position,target,dt*(24f+speed));}
  t.localRotation=Quaternion.Euler(12,pickups[i].kind==0?Mathf.Repeat(coinAngle+t.localPosition.z*24,360):Mathf.Sin(lootClock*3+t.localPosition.z*.42f)*14f,0);if(t.position.z>=oldDistance-.7f&&t.position.z<=LocalDistance+.7f&&((magnet>0&&pickups[i].kind==0&&Vector3.Distance(t.position,player.position+Vector3.up*.85f)<1.05f)||(Mathf.Abs(t.position.x-Mathf.Lerp(oldX,player.position.x,Mathf.InverseLerp(oldDistance,LocalDistance,t.position.z)))<.65f&&Mathf.Abs(t.position.y-(.85f+Mathf.Lerp(oldY,jumpY,Mathf.InverseLerp(oldDistance,LocalDistance,t.position.z))))<.85f))){int kind=pickups[i].kind;if(kind>0){awardTime=1.35f;award=kind==1?"مغناطيس لمدة 15 ثانية":kind==2?"مضاعفة النقاط لمدة 20 ثانية":"ربحت 10 ليرات";}if(kind==1)magnet=15;else if(kind==2)multiplier=20;else if(kind==3){wallet+=10;coins+=10;if(multiplier>0)bonusScore+=100;for(int n=0;n<10;n++)daily.AddCoin();PlayerPrefs.SetInt("HaraRunWallet",wallet);}else{coins++;wallet++;daily.AddCoin();if(multiplier>0)bonusScore+=10;PlayerPrefs.SetInt("HaraRunWallet",wallet);}effects.Burst(t.position,kind);if(kind==0)audioFx.Coin();else audioFx.Reward();pickups.RemoveAt(i);marketPool.TryRelease(t);}}
  for(int i=obstacles.Count-1;i>=0;i--){
   var o=obstacles[i];if(!o.t||o.t.position.z<oldDistance-1.2f){obstacles.RemoveAt(i);continue;}
@@ -153,7 +153,7 @@ public sealed class RunnerGame : MonoBehaviour {
  const float JumpDuration=.86f,JumpHeight=1.85f,SlideDuration=1.05f;
  void Jump(){if(jumpClock<0){slide=0;StartJump();}else jumpBuffer=.15f;}
  void StartJump(){landing=0;jumpClock=0;jumpBuffer=0;audioFx.Jump();}
- void Slide(){jumpBuffer=0;if(jumpClock>=0){slideBuffer=.45f;jumpClock=Mathf.Max(jumpClock,JumpDuration-jumpClock);}else{if(slide<=0)audioFx.Slide();slide=SlideDuration;slideBuffer=0;}}
+ void Slide(){jumpBuffer=0;if(jumpClock>=0){slideBuffer=.45f;jumpClock=Mathf.Max(jumpClock,JumpDuration-jumpClock);}else{if(slide<=0){audioFx.Slide();slide=SlideDuration;}slideBuffer=0;}}
  static float DuckAmount(float remaining)=>Mathf.SmoothStep(0,1,Mathf.Clamp01(Mathf.Min((SlideDuration-remaining)/.11f,remaining/.16f)));
  void AdvanceMotion(float dt){
   landing=Mathf.Max(0,landing-dt/.16f);jumpBuffer=Mathf.Max(0,jumpBuffer-dt);slide=Mathf.Max(0,slide-dt);
@@ -229,7 +229,7 @@ public sealed class RunnerGame : MonoBehaviour {
   for(int i=residents.Count-1;i>=0;i--){
    var resident=residents[i];if(!resident.Root||resident.Root.position.z<LocalDistance-35){residents.RemoveAt(i);continue;}
    float ahead=resident.Root.position.z-LocalDistance;
-   if(ahead<35&&ahead>-15)resident.Tick(dt,player.position);
+   if((ahead<35&&ahead>-15)||resident==activeResident)resident.Tick(dt,player.position);
    if(!resident.Triggered&&ahead<12&&ahead>-2&&activeResident==null){activeResident=resident;subtitleTime=resident.Speak();}
   }
  }
