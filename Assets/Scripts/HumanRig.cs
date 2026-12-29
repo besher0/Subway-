@@ -100,16 +100,19 @@ public sealed class HumanRig {
   Rotate("head",-6-22*duck-6*tuck,4*swing*run,0,w);
   for(int i=0;i<2;i++){
    int side=i==0?1:-1;string s=i==0?".L":".R";
-   float v=side*swing, recovery=Mathf.Max(0,side*Mathf.Cos(phase));
-   float knee=run*(9+60*recovery+13*Mathf.Max(0,-v))+tuck*(i==0?67:82)+duck*(i==0?14:118)+26*compress;
+   float v=side*swing;
+   float cycle=side*Mathf.Cos(phase);
+   float recovery=Mathf.SmoothStep(0,1,Mathf.Max(0,cycle));
+   float stance=Mathf.SmoothStep(0,1,Mathf.Max(0,-cycle));
+   float knee=run*(8+72*recovery+12*Mathf.Max(0,-v))+tuck*(i==0?67:82)+duck*(i==0?14:118)+26*compress;
    float leg=run*(-36*v-10)+tuck*(i==0?-62:-18)+duck*(i==0?-66:-74)-13*compress;
    Rotate("upperleg01"+s,leg,0,-side*6,w);
    Rotate("lowerleg01"+s,knee,0,0,w);
-   Rotate("foot"+s,-12*recovery*run-15*tuck+duck*(i==0?47:-24),0,0,w);
+   Rotate("foot"+s,(18*stance-22*recovery)*run-15*tuck+duck*(i==0?47:-24),0,0,w);
    Rotate("upperarm01"+s,run*(v*35+5)+tuck*(i==0?19:-51)+duck*(i==0?-57:15),0,-side*(29-12*duck),w);
-   Rotate("lowerarm01"+s,run*(-25+v*11)-31*tuck+12*duck,0,side*3,w);
+   Rotate("lowerarm01"+s,run*(-72+v*16)-31*tuck+12*duck,0,side*3,w);
   }
-  GroundFeet(air,.043f*run*bounce*bounce);
+  GroundFeet(air,.018f*run*bounce*bounce);
  }
 }
 }
