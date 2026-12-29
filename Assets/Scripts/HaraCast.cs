@@ -17,6 +17,7 @@ public static class HaraCast {
  public static string ResidentLine(int i)=>Lines[i];
  public static int ResidentSlot(int visit)=>((visit%RoadsideCount)+RoadsideCount)%RoadsideCount;
  public static bool RequiresModel(int i)=>i>=6;
+ public static bool HasDedicatedModel(string id)=>Resources.Load<TextAsset>("Characters/Cast/"+id)!=null;
  public static GameObject RunnerPrefab(string id)=>Resources.Load<GameObject>("Cast/"+id+"/Model");
  public static Texture2D Portrait(string id)=>Resources.Load<Texture2D>("Cast/"+id+"/Portrait");
  public static RoadsideCharacter Resident(int slot,RoadsideCharacter supplied){

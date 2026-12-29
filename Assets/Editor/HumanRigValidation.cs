@@ -4,7 +4,7 @@ namespace HaraRun {
 public static class HumanRigValidation {
  [MenuItem("Hara Run/Validate 3D Characters")]
  public static void Validate(){
-  for(int i=0;i<10;i++){
+  for(int i=0;i<12;i++){
    string id=i<3?HaraCast.PlayerId(i):i==3?HaraCast.ChaserId:HaraCast.ResidentId(i-4);
    if(!Resources.Load<TextAsset>("Characters/Cast/"+id))throw new System.Exception("Missing dedicated model "+id);
    var go=new GameObject("Validate character "+i);
@@ -30,7 +30,7 @@ public static class HumanRigValidation {
     Debug.Log("Character "+i+": "+mesh.sharedMesh.vertexCount+" vertices / "+mesh.bones.Length+" bones");
    }finally{Object.DestroyImmediate(go);}
   }
-  Debug.Log("All ten dedicated cast character resources loaded.");
+  Debug.Log("All twelve dedicated cast character resources loaded.");
  }
 }
 }

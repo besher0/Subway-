@@ -1,0 +1,4 @@
+# Female roadside costume prototypes
+- UmmIssam: 13228 vertices, 26428 triangles, 24 bones; height approximately 1.64 m.
+- Fawziya: 13228 vertices, 26428 triangles, 24 bones; height approximately 1.62 m.
+Both have independently generated ankle-length gown, skirt pleats, apron, hem trim and a draped headscarf. Retain face, hands, sleeves and footwear from the original CC0-derived generic human rig; the face anatomy is adapted from the existing base, not a sculpted female actor likeness. The original men's trousers, vest, sash, headwear and bag surfaces are removed. New costumes are original design approximations, not verified series costumes. Both now spawn as roadside characters when their dedicated binary exists, with an authorized imported prefab taking priority. Validation requires all 12 dedicated mesh resources. Binary shape, indices and normalized weights were checked; neither visual appearance nor animation has been tested in Unity.

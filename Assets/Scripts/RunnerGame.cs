@@ -64,7 +64,7 @@ public sealed class RunnerGame : MonoBehaviour {
  if(segmentIndex%2==0){
   int visit=segmentIndex/2,role=HaraCast.ResidentSlot(visit),side=visit%2==0?-1:1;
   var data=defaultCast[role];
-  if(data.prefab||!HaraCast.RequiresModel(role))residents.Add(new RoadsideActor(art,parent,new Vector3(side*3.86f,.16f,9f),side,role,data,visit/HaraCast.RoadsideCount));
+  if(data.prefab||HaraCast.HasDedicatedModel(HaraCast.ResidentId(role))||!HaraCast.RequiresModel(role))residents.Add(new RoadsideActor(art,parent,new Vector3(side*3.86f,.16f,9f),side,role,data,visit/HaraCast.RoadsideCount));
  }
  foreach(var row in CoursePlanner.Plan(runSeed,segmentIndex)){
   if(row.Skip)continue;float p=row.Z;int blocked=row.BlockedLane,safe=row.SafeLane;

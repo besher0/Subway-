@@ -11,7 +11,7 @@ namespace HaraRun {
    castIds.Add(HaraCast.ChaserId);
    for(int i=0;i<HaraCast.RoadsideCount;i++){castIds.Add(HaraCast.ResidentId(i));if(HaraCast.ResidentSlot(i)!=i||HaraCast.ResidentSlot(i+8)!=i)errors++;}
    if(castIds.Count!=12){Debug.LogError("Cast role IDs must be unique.");errors++;}
-   foreach(string id in castIds){if(id=="UmmIssam"||id=="Fawziya")continue;if(!Resources.Load<TextAsset>("Characters/Cast/"+id)){Debug.LogError("Missing dedicated cast model: "+id);errors++;}}
+   foreach(string id in castIds){if(!Resources.Load<TextAsset>("Characters/Cast/"+id)){Debug.LogError("Missing dedicated cast model: "+id);errors++;}}
    if(RunnerRules.Score(100.8f,10,0)!=200||RunnerRules.Score(100.8f,10,200)!=400||Mathf.Abs(RunnerRules.DistanceBonus(10,.1f,.05f)-.5f)>.0001f||RunnerRules.DistanceBonus(10,.1f,0)!=0){Debug.LogError("Score multiplier regression.");errors++;}
    Vector3 o=Vector3.zero,approach=new Vector3(0,0,-2),passed=new Vector3(0,0,2);
    if(!RunnerRules.ObstacleHit(CoursePlanner.Kind.Crate,o,approach,passed,0,0)||

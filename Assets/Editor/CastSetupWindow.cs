@@ -16,7 +16,7 @@ public sealed class CastSetupWindow : EditorWindow {
   for(int i=0;i<residents.Length;i++)residents[i]=HaraCast.Resident(i,c?c.Roadside(i):null);
  }
  void OnGUI(){
-  EditorGUILayout.HelpBox("Assign each authorized model to its fixed role. Runners and Abu Joudat need an Animator with Speed (float), Jump and Slide (bool). NPCs may use Greeting (bool). Generic previews are marked; women require their own models. Existing version-1 catalog assignments are not silently reused.",MessageType.Info);
+  EditorGUILayout.HelpBox("Assign each authorized model to its fixed role. Runners and Abu Joudat need an Animator with Speed (float), Jump and Slide (bool). NPCs may use Greeting (bool). Generic previews are marked; women now have dedicated original costume prototypes. Existing version-1 catalog assignments are not silently reused.",MessageType.Info);
   scroll=EditorGUILayout.BeginScrollView(scroll);
   EditorGUILayout.LabelField("Playable characters",EditorStyles.boldLabel);
   for(int i=0;i<players.Length;i++){
@@ -33,7 +33,7 @@ public sealed class CastSetupWindow : EditorWindow {
    e.portrait=(Texture2D)EditorGUILayout.ObjectField("Portrait",e.portrait,typeof(Texture2D),false);
    e.voiceClip=(AudioClip)EditorGUILayout.ObjectField("Recorded dialogue",e.voiceClip,typeof(AudioClip),false);
    e.caption=EditorGUILayout.TextField("Subtitle",e.caption);
-   if(!e.prefab)EditorGUILayout.LabelField(HaraCast.RequiresModel(i)?"Model required to appear":"Generic placeholder only");
+   if(!e.prefab)EditorGUILayout.LabelField(HaraCast.HasDedicatedModel(HaraCast.ResidentId(i))?"Dedicated provisional mesh available":"Model required to appear");
    EditorGUILayout.Space(5);
   }
   EditorGUILayout.EndScrollView();
