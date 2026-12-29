@@ -15,4 +15,4 @@ The green pickup awards 10 lira. The run ends on the first obstacle collision. T
 
 **Cast:** Two reference photos remain in the project. The playable characters are original models. Genuine likeness 3D models and actor recordings are not included. Use **Hara Run > Configure Cast** to attach your permitted models, voice clips and optional idle/gesture animations. See [cast and audio integration](Docs/CastAndVoices.md) and [art catalog](Docs/ArtCatalog.md).
 
-File > Build Profiles > Android after installing Android support. Compilation, visual quality, Arabic rendering, and device performance must still be verified in Unity; this is not a finished production build.
+Install Android Build Support (SDK, NDK and OpenJDK), switch the active build platform to Android, then use **Hara Run > Build Android Test APK**. This checks the required resources and generates shader-reference materials before attempting a local development build. See [Android test build](Docs/AndroidTestBuild.md). Compilation, visual quality, Arabic rendering, and device performance must still be verified in Unity; this is not a finished production build.

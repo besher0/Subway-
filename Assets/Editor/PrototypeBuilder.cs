@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace HaraRun {
 public static class PrototypeBuilder {
- const string ScenePath = "Assets/Scenes/Prototype.unity";
+ internal const string ScenePath = "Assets/Scenes/Prototype.unity";
  const string PlayMenu = "Hara Run/Play Prototype";
  const string CreateMenu = "Hara Run/Create Prototype Scene";
 
@@ -33,7 +33,7 @@ public static class PrototypeBuilder {
  [MenuItem(CreateMenu, false, 2)]
  public static void Create() { OpenOrCreate(); }
 
- static bool OpenOrCreate() {
+ internal static bool OpenOrCreate() {
   if (!CanOpen()) return false;
   if (SceneManager.sceneCount == 1 && SceneManager.GetActiveScene().path == ScenePath) return true;
   if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return false;

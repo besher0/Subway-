@@ -3,7 +3,8 @@ using UnityEngine;
 namespace HaraRun {
  public static class PrototypeValidator {
   [MenuItem("Hara Run/Validate Prototype Assets")]
-  public static void Validate(){
+  public static void Validate(){Check();}
+  internal static bool Check(){
    int rows=0,errors=0;
    if(RunnerRules.Score(100.8f,10,0)!=200||RunnerRules.Score(100.8f,10,200)!=400||Mathf.Abs(RunnerRules.DistanceBonus(10,.1f,.05f)-.5f)>.0001f||RunnerRules.DistanceBonus(10,.1f,0)!=0){Debug.LogError("Score multiplier regression.");errors++;}
    Vector3 o=Vector3.zero,approach=new Vector3(0,0,-2),passed=new Vector3(0,0,2);
@@ -31,8 +32,12 @@ namespace HaraRun {
    if(!Resources.Load<AudioClip>("Audio/MarketAmbience")){Debug.LogError("Missing ambience loop.");errors++;}
    if(!Resources.Load<Font>("Fonts/NotoNaskhArabic-Regular")){Debug.LogError("Missing Arabic font.");errors++;}
    if(!ArabicSubtitle.HasArabic("يا هلا")||ArabicSubtitle.Visual("لا")!="\uFEFB"){Debug.LogError("Arabic joining regression.");errors++;}
+   foreach(string path in new[]{"Characters/Runner0","Characters/Runner1","Characters/Runner2","Art/MarketLoot"}){
+    var asset=Resources.Load<TextAsset>(path);if(!asset||asset.bytes.Length<16){Debug.LogError("Missing model data: "+path);errors++;}
+   }
    if(errors==0)Debug.Log("Hara Run validation: "+rows+" planned rows, all expected art assets and basic Arabic shaping passed.");
    else Debug.LogError("Hara Run validation: "+errors+" errors in "+rows+" planned rows.");
+   return errors==0;
   }
  }
 }
