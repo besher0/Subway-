@@ -13,7 +13,11 @@ public static class SurfaceTextures {
    float u=x/(float)Size,v=y/(float)Size;
    float coarse=Periodic(u,v,8),fine=Periodic(u,v,35),noise=(float)rng.NextDouble();
    float shade,height;
-   if(stone){
+   if(key=="aged plaster"){
+    float wear=Periodic(u,v,5),grain=Periodic(u,v,74);
+    shade=.72f+.19f*coarse+.08f*fine-.14f*Mathf.Pow(1-wear,3);
+    height=.5f+.08f*coarse+.025f*grain;
+   }else if(stone){
     bool road=key=="paving";
     int rowSize=road?32:64,colSize=road?64:128;
     int row=y/rowSize,shift=(row%2)*colSize/2,xx=(x+shift)%colSize,yy=y%rowSize;
@@ -28,11 +32,15 @@ public static class SurfaceTextures {
     shade*=Mathf.Lerp(.78f,1.04f,Mathf.SmoothStep(0,1,weather));
     shade-=.055f*grout*Mathf.Pow(1-pitting,4);
     height=.12f+.63f*grout+.08f*coarse+.03f*fine-.035f*grout*Mathf.Pow(1-pitting,3);
-   }else if(key=="cedar"){
+   }else if(key=="cedar"||key=="indigo painted wood"){
     float grain=Mathf.Sin(2*Mathf.PI*(u*16f+Periodic(u,v,4)*2f));
     float tiny=Mathf.Sin(2*Mathf.PI*(u*63f+Periodic(u,v,7)*2f));
     shade=.72f+.11f*grain+.07f*tiny+.07f*coarse+.04f*noise;
     height=.5f+.09f*grain+.04f*tiny+.035f*fine;
+   }else if(key=="terracotta"){
+    float rings=Mathf.Sin(2*Mathf.PI*(v*38+.08f*coarse));
+    shade=.78f+.12f*coarse+.06f*fine+.035f*rings+.02f*noise;
+    height=.5f+.035f*rings+.04f*fine;
    }else if(key=="rug"){
     int edge=Mathf.Min(Mathf.Min(x,Size-1-x),Mathf.Min(y,Size-1-y));
     float diamond=Mathf.Abs(x%64-32)+Mathf.Abs(y%64-32);

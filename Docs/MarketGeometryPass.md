@@ -1,0 +1,2 @@
+# Market geometry pass
+Adds double-sided sagging fabric meshes, open pottery vessels with interior surfaces, roof decks, supported shop shelves, lantern suspension and potted olive detail. New fabric and ceramic texture variants and a non-masonry aged-plaster texture are shared per material. Existing lane layout and obstacle dimensions remain unchanged. Verify fabric, pottery, ground contact and mobile rendering in Unity; no visual runtime validation has been performed in this environment. These are original procedural assets, not photogrammetry.

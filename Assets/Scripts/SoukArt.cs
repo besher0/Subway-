@@ -10,7 +10,7 @@ public sealed class SoukArt : IDisposable {
  public Material Mat(string key,Color color,bool stone=false){
  if(mats.TryGetValue(key,out var m))return m;
  m=new Material(Shader.Find("Standard")){name=key};m.color=color;m.SetFloat("_Glossiness",.12f);
- if(stone||key=="cedar"||key=="rug"||key=="canvas"||key.StartsWith("linen")||key.StartsWith("sirwal")||key.StartsWith("vest")){
+ if(stone||key=="cedar"||key=="indigo painted wood"||key=="rug"||key.EndsWith("canvas")||key=="terracotta"||key.StartsWith("linen")||key.StartsWith("sirwal")||key.StartsWith("vest")){
  var tex=SurfaceTextures.Create(key,stone,out var normal);m.mainTexture=tex;textures.Add(tex);m.SetTexture("_BumpMap",normal);m.EnableKeyword("_NORMALMAP");m.SetFloat("_BumpScale",stone? .45f:.20f);textures.Add(normal);
  m.mainTextureScale=key=="paving"?new Vector2(4,12):stone?new Vector2(2,2):Vector2.one;
  m.SetTextureScale("_BumpMap",m.mainTextureScale);
@@ -42,6 +42,7 @@ public sealed class SoukArt : IDisposable {
    Box(root,"Shop recess back",new Vector3(side*5.04f,1.42f,z),new Vector3(.22f,2.84f,2.60f),dark);
    Geometry.Arch(root,"Carved stone shop arch",new Vector3(side*4.02f,2.00f,z),Quaternion.Euler(0,90,0),1.26f,.64f,.24f,.38f,13,cut);
    // Roof coping follows each facade height instead of floating at a fixed elevation.
+   Box(root,"Roof deck",new Vector3(side*5.25f,h-.075f,z),new Vector3(2.4f,.15f,5.98f),roof);
    Box(root,"Roof parapet",new Vector3(side*4.13f,h+.16f,z),new Vector3(.32f,.32f,5.98f),stone);
    Box(root,"Parapet coping",new Vector3(side*4.13f,h+.35f,z),new Vector3(.46f,.10f,5.98f),cut);
    Box(root,"Carved cornice",new Vector3(side*4.02f,h-.27f,z),new Vector3(.43f,.23f,6f),cut);
@@ -73,19 +74,25 @@ public sealed class SoukArt : IDisposable {
     Box(root,"Projecting window sill",new Vector3(side*3.96f,3.4f,wz),new Vector3(.36f,.15f,.99f),cut);
    }
    if((j+index)%2==0){
-    var awning=Box(root,"Sloped canvas awning",new Vector3(side*3.82f,2.80f,z),new Vector3(.82f,.06f,3.30f),(j+index)%3==0?ochre:j%2==0?cream:red);awning.localRotation=Quaternion.Euler(0,0,side*14);
+    Geometry.Cloth(root,"Sagging canvas awning",new Vector3(side*3.82f,2.80f,z),Quaternion.Euler(0,0,side*14),.82f,3.30f,.06f,(j+index)%3==0?ochre:j%2==0?cream:red);
     for(int sign=-1;sign<=1;sign+=2){Box(root,"Awning bracket",new Vector3(side*3.87f,2.65f,z+sign*1.5f),new Vector3(.72f,.055f,.055f),wood);}
+    Box(root,"Awning front rail",new Vector3(side*3.42f,2.71f,z),new Vector3(.045f,.045f,3.30f),wood);
     Box(root,"Canvas valance",new Vector3(side*3.44f,2.65f,z),new Vector3(.055f,.20f,3.30f),(j+index)%3==0?ochre:j%2==0?cream:red);
    }else{
     Box(root,"Woven rug",new Vector3(side*3.96f,1.48f,z+2.15f),new Vector3(.065f,1.78f,1.02f),red);
     Box(root,"Rug wooden bar",new Vector3(side*3.96f,2.4f,z+2.15f),new Vector3(.15f,.075f,1.16f),wood);
    }
    if((j+index)%3==0){
-    Geometry.Profile(root,"Handmade clay jar",new Vector3(side*3.79f,.16f,z-2.0f),"jar",new[]{new Vector3(0,.14f,.14f),new Vector3(.12f,.25f,.25f),new Vector3(.38f,.25f,.25f),new Vector3(.54f,.12f,.12f),new Vector3(.65f,.12f,.12f),new Vector3(.68f,.15f,.15f)},terracotta);
-    if(j%2==0){Part(root,"Olive foliage",PrimitiveType.Sphere,new Vector3(side*3.79f,.99f,z-2.0f),new Vector3(.50f,.60f,.48f),olive);}
+    Geometry.Vessel(root,"Handmade clay jar",new Vector3(side*3.79f,.16f,z-2.0f),"jar",new[]{new Vector3(0,.14f,.14f),new Vector3(.12f,.25f,.25f),new Vector3(.38f,.25f,.25f),new Vector3(.54f,.12f,.12f),new Vector3(.65f,.12f,.12f),new Vector3(.68f,.15f,.15f)},terracotta);
+    if(j%2==0){
+     var plant=new Vector3(side*3.79f,.70f,z-2.0f);
+     Part(root,"Olive trunk",PrimitiveType.Cylinder,plant+Vector3.up*.20f,new Vector3(.055f,.25f,.055f),wood);
+     for(int leaf=0;leaf<5;leaf++){float angle=leaf*2.4f;Part(root,"Olive leaf cluster",PrimitiveType.Sphere,plant+new Vector3(Mathf.Cos(angle)*.14f,.40f+leaf*.045f,Mathf.Sin(angle)*.14f),new Vector3(.25f,.25f,.29f),olive);}
+    }
    }
    var l=new Vector3(side*3.76f,2.37f,z-1.83f);
    Box(root,"Lantern hanger",l+new Vector3(side*.16f,.34f,0),new Vector3(.38f,.045f,.05f),iron);
+   Box(root,"Lantern suspension",l+Vector3.up*.26f,new Vector3(.035f,.17f,.035f),iron);
    Part(root,"Lantern glass",PrimitiveType.Cylinder,l,new Vector3(.22f,.16f,.22f),amber);
    Part(root,"Lantern cap",PrimitiveType.Cylinder,l+Vector3.up*.18f,new Vector3(.30f,.035f,.30f),brass);
    Part(root,"Lantern foot",PrimitiveType.Cylinder,l-Vector3.up*.18f,new Vector3(.26f,.035f,.26f),brass);
@@ -126,7 +133,7 @@ public sealed class SoukArt : IDisposable {
     for(int j=0;j<2;j++){
      float z=8+j*8;
      Box(root,"Shade timber crossbeam",new Vector3(0,4.48f,z),new Vector3(8.05f,.14f,.16f),wood);
-     Box(root,"Market shade cloth",new Vector3(0,4.60f,z),new Vector3(7.7f,.07f,3.5f),cream);
+     Geometry.Cloth(root,"Market shade cloth",new Vector3(0,4.60f,z),Quaternion.identity,7.7f,3.5f,.24f,cream);
      for(int sign=-1;sign<=1;sign+=2)Box(root,"Shade edge support",new Vector3(0,4.51f,z+sign*1.70f),new Vector3(8.05f,.12f,.12f),wood);
     }
   }
@@ -149,9 +156,10 @@ public sealed class SoukArt : IDisposable {
    }else if(type==1){
     brass.SetFloat("_Metallic",.60f);brass.SetFloat("_Glossiness",.42f);
     Box(root,"Coppersmith shelf",new Vector3(x,.78f,z+.45f),new Vector3(.47f,.10f,1.67f),wood);
+    for(int leg=-1;leg<=1;leg+=2)Box(root,"Shelf leg",new Vector3(x,.465f,z+.45f+leg*.66f),new Vector3(.12f,.61f,.12f),wood);
     for(int k=0;k<3;k++){
      Vector3 p=new Vector3(x,.83f,z+k*.43f);
-     Geometry.Profile(root,"Hammered copper pot",p,"copper pot",new[]{new Vector3(0,.11f,.11f),new Vector3(.08f,.18f,.18f),new Vector3(.30f,.20f,.20f),new Vector3(.39f,.10f,.10f),new Vector3(.42f,.12f,.12f)},brass,16);
+     Geometry.Vessel(root,"Hammered copper pot",p,"copper pot",new[]{new Vector3(0,.11f,.11f),new Vector3(.08f,.18f,.18f),new Vector3(.30f,.20f,.20f),new Vector3(.39f,.10f,.10f),new Vector3(.42f,.12f,.12f)},brass,16);
     }
     Part(root,"Large copper tray",PrimitiveType.Cylinder,new Vector3(side*3.98f,1.83f,z+.5f),new Vector3(.65f,.04f,.65f),brass).localRotation=Quaternion.Euler(0,0,90);
    }else if(type==2){
@@ -160,7 +168,7 @@ public sealed class SoukArt : IDisposable {
    }else{
     for(int k=0;k<3;k++){
      Vector3 p=new Vector3(x,.16f,z+k*.55f);
-     Geometry.Profile(root,"Tall aleppo pottery",p,"pottery",new[]{new Vector3(0,.12f,.12f),new Vector3(.10f,.21f,.21f),new Vector3(.45f,.23f,.23f),new Vector3(.64f,.13f,.13f),new Vector3(.70f,.16f,.16f)},k==1?red:clay,18);
+     Geometry.Vessel(root,"Tall aleppo pottery",p,"pottery",new[]{new Vector3(0,.12f,.12f),new Vector3(.10f,.21f,.21f),new Vector3(.45f,.23f,.23f),new Vector3(.64f,.13f,.13f),new Vector3(.70f,.16f,.16f)},k==1?red:clay,18);
     }
    }
   }

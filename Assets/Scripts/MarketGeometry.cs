@@ -50,6 +50,57 @@ public sealed class MarketGeometry : IDisposable {
   }
   return Instance(parent,name,position,Quaternion.identity,mesh,material);
  }
+ // Open pottery has an inner wall, rolled lip and floor rather than a solid top cap.
+ public Transform Vessel(Transform parent,string name,Vector3 position,string key,Vector3[] rings,Material material,int sides=24){
+  key="vessel:"+key+":"+sides;
+  if(!meshes.TryGetValue(key,out var mesh)){
+   var v=new List<Vector3>();var uv=new List<Vector2>();var ix=new List<int>();
+   var profile=new List<Vector3>(rings);
+   var lip=rings[rings.Length-1];
+   profile.Add(new Vector3(lip.x+.012f,lip.y*.91f,lip.z*.91f));
+   for(int i=rings.Length-1;i>=1;i--){
+    var ring=rings[i];
+    profile.Add(new Vector3(Mathf.Max(.045f,ring.x-.018f),Mathf.Max(.025f,ring.y-.032f),Mathf.Max(.025f,ring.z-.032f)));
+   }
+   profile.Add(new Vector3(.045f,.001f,.001f));
+   for(int i=0;i<profile.Count;i++)for(int j=0;j<=sides;j++){
+    float angle=2*Mathf.PI*j/sides;var ring=profile[i];
+    v.Add(new Vector3(Mathf.Cos(angle)*ring.y,ring.x,Mathf.Sin(angle)*ring.z));
+    uv.Add(new Vector2(j/(float)sides,i/(float)(profile.Count-1)));
+   }
+   for(int i=0;i<profile.Count-1;i++)for(int j=0;j<sides;j++){
+    int a=i*(sides+1)+j,b=a+sides+1;
+    ix.Add(a);ix.Add(b);ix.Add(b+1);ix.Add(a);ix.Add(b+1);ix.Add(a+1);
+   }
+   int bottom=v.Count;v.Add(Vector3.zero);uv.Add(new Vector2(.5f,.5f));
+   for(int j=0;j<sides;j++){ix.Add(bottom);ix.Add(j);ix.Add(j+1);}
+   mesh=Build(key,v,uv,ix);meshes.Add(key,mesh);
+  }
+  return Instance(parent,name,position,Quaternion.identity,mesh,material);
+ }
+ // Fabric stretched between beams: sag and small folds, double sided for views from below.
+ public Transform Cloth(Transform parent,string name,Vector3 position,Quaternion rotation,float width,float length,float sag,Material material){
+  string key=FormattableString.Invariant($"cloth:{width}:{length}:{sag}");
+  if(!meshes.TryGetValue(key,out var mesh)){
+   const int nx=16,nz=12;
+   var v=new List<Vector3>();var uv=new List<Vector2>();var ix=new List<int>();
+   for(int face=0;face<2;face++){
+    int offset=v.Count;
+    for(int z=0;z<=nz;z++)for(int x=0;x<=nx;x++){
+     float u=x/(float)nx,w=z/(float)nz;
+     float curve=Mathf.Sin(w*Mathf.PI),fold=Mathf.Sin(u*Mathf.PI*12)*.025f*curve;
+     v.Add(new Vector3((u-.5f)*width,-sag*curve+fold,(w-.5f)*length));uv.Add(new Vector2(u*width,w*length));
+    }
+    for(int z=0;z<nz;z++)for(int x=0;x<nx;x++){
+     int a=offset+z*(nx+1)+x,b=a+nx+1;
+     if(face==0){ix.Add(a);ix.Add(b);ix.Add(b+1);ix.Add(a);ix.Add(b+1);ix.Add(a+1);}
+     else{ix.Add(a);ix.Add(b+1);ix.Add(b);ix.Add(a);ix.Add(a+1);ix.Add(b+1);}
+    }
+   }
+   mesh=Build(key,v,uv,ix);meshes.Add(key,mesh);
+  }
+  return Instance(parent,name,position,rotation,mesh,material);
+ }
  static Mesh Build(string name,List<Vector3> v,List<Vector2> uv,List<int> ix){
   var m=new Mesh{name=name};m.SetVertices(v);m.SetUVs(0,uv);m.SetTriangles(ix,0);m.RecalculateNormals();m.RecalculateTangents();m.RecalculateBounds();return m;
  }
