@@ -3,7 +3,7 @@ using UnityEngine;
 namespace HaraRun {
 public sealed class RunnerGame : MonoBehaviour {
  const float LaneWidth=2.4f, TileLength=24f;
- sealed class TileInstance { public GameObject root,gameplay;public string key; }
+ sealed class TileInstance { public GameObject root,gameplay;public string key;public Light lamp; }
  readonly Queue<TileInstance> tiles=new Queue<TileInstance>();
  readonly Dictionary<string,Stack<TileInstance>> tilePool=new Dictionary<string,Stack<TileInstance>>();
  int runSeed;float originZ,impactPulse,visualLean;
@@ -20,7 +20,7 @@ public sealed class RunnerGame : MonoBehaviour {
  readonly List<Pickup> pickups=new List<Pickup>();
  readonly List<Obstacle> obstacles=new List<Obstacle>();
  readonly Dictionary<Color,Material> materials=new Dictionary<Color,Material>();
- [SerializeField] GameObject characterPrefab; [SerializeField] ArtCatalog artCatalog; Transform world,player,body,citadel; RunnerAudio audioFx; float saveTimer,stepTimer; Animator characterAnimator; bool animatorSpeed,animatorSlide,animatorJump; static readonly int SpeedParam=Animator.StringToHash("Speed"), SlideParam=Animator.StringToHash("Slide"), JumpParam=Animator.StringToHash("Jump"); Camera cam; Light sun; SoukArt art; RunnerFigure figure;
+ [SerializeField] GameObject characterPrefab; [SerializeField] ArtCatalog artCatalog; Transform world,player,body,citadel; RunnerAudio audioFx; float saveTimer,stepTimer; Animator characterAnimator; bool animatorSpeed,animatorSlide,animatorJump; static readonly int SpeedParam=Animator.StringToHash("Speed"), SlideParam=Animator.StringToHash("Slide"), JumpParam=Animator.StringToHash("Jump"); Camera cam; Light sun; Material cycleSky; SoukArt art; RunnerFigure figure;
  int lane,coins,best,wallet,selected; bool menu=true; float shield,grace,chaseGap,magnet,multiplier; int bonusScore; DailyProgress daily; RunnerFigure pursuer; float distance,speed,jumpY,slide,nextZ,jumpClock=-1,laneVelocity,jumpBuffer,slideBuffer; bool ended,paused;
  Vector2 touchStart; bool tracking;
  struct Pickup { public Transform t; public int kind; }
@@ -35,8 +35,8 @@ public sealed class RunnerGame : MonoBehaviour {
  lane=1;coins=0;distance=0;originZ=0;impactPulse=0;visualLean=0;speed=8;jumpClock=-1;jumpY=0;slide=0;laneVelocity=0;jumpBuffer=0;slideBuffer=0;nextZ=0;ended=false;paused=false;tracking=false;shield=0;magnet=0;multiplier=0;bonusScore=0;grace=0;chaseGap=4;stepTimer=0;saveTimer=0;
  player=new GameObject("Runner").transform;player.SetParent(world);
  if(art==null) art=new SoukArt(); figure=null; characterAnimator=null;animatorSpeed=animatorSlide=animatorJump=false; var chosen=artCatalog?artCatalog.Character(selected):null;if(!chosen)chosen=characterPrefab;if(chosen){body=Instantiate(chosen,player).transform;body.localPosition=Vector3.zero;body.localRotation=Quaternion.identity;characterAnimator=body.GetComponentInChildren<Animator>();if(characterAnimator){characterAnimator.applyRootMotion=false;foreach(var p in characterAnimator.parameters){if(p.nameHash==SpeedParam&&p.type==AnimatorControllerParameterType.Float)animatorSpeed=true;if(p.nameHash==SlideParam&&p.type==AnimatorControllerParameterType.Bool)animatorSlide=true;if(p.nameHash==JumpParam&&p.type==AnimatorControllerParameterType.Bool)animatorJump=true;}}}else{figure=new RunnerFigure(art,player,selected);body=figure.Root;} citadel=artCatalog&&artCatalog.citadel?Instantiate(artCatalog.citadel,world).transform:art.BuildCitadel(world);pursuer=new RunnerFigure(art,world,2);pursuer.Root.name="Market guard";
- if(!cam){var c=new GameObject("Runner camera");cam=c.AddComponent<Camera>();cam.fieldOfView=65;c.AddComponent<AudioListener>();cam.farClipPlane=140;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=new Color(.65f,.78f,.87f);
- var l=new GameObject("Sun").AddComponent<Light>();sun=l;l.type=LightType.Directional;l.intensity=1.25f;l.color=new Color(1,.87f,.70f);l.shadows=LightShadows.Soft;RenderSettings.ambientLight=new Color(.58f,.58f,.58f);RenderSettings.fog=true;RenderSettings.fogColor=cam.backgroundColor;RenderSettings.fogMode=FogMode.Linear;RenderSettings.fogStartDistance=35;RenderSettings.fogEndDistance=115;l.transform.rotation=Quaternion.Euler(45,-35,0);}
+ if(!cam){var c=new GameObject("Runner camera");cam=c.AddComponent<Camera>();cam.fieldOfView=65;c.AddComponent<AudioListener>();cam.farClipPlane=140;cam.clearFlags=CameraClearFlags.Skybox;cam.backgroundColor=new Color(.65f,.78f,.87f);
+ var l=new GameObject("Sun").AddComponent<Light>();sun=l;l.type=LightType.Directional;l.intensity=1.25f;l.color=new Color(1,.87f,.70f);l.shadows=LightShadows.Soft;RenderSettings.ambientLight=new Color(.58f,.58f,.58f);RenderSettings.fog=true;RenderSettings.fogColor=cam.backgroundColor;RenderSettings.fogMode=FogMode.Linear;RenderSettings.fogStartDistance=95;RenderSettings.fogEndDistance=140;l.transform.rotation=Quaternion.Euler(45,-35,0);}
  for(int i=0;i<6;i++) SpawnTile();
  audioFx.ResetAmbience(!menu);
  Follow(true);
@@ -59,6 +59,7 @@ public sealed class RunnerGame : MonoBehaviour {
   if(prefab){var instance=Instantiate(prefab,scenery.transform);instance.transform.localPosition=Vector3.zero;instance.transform.localRotation=Quaternion.identity;}
   else{art.BuildStreet(scenery.transform,variant);if(!ProceduralTileMesh.TryMerge(scenery.transform))StaticBatchingUtility.Combine(scenery);}
  }
+ if(!tile.lamp){var lamp=new GameObject("Market night lantern");lamp.transform.SetParent(tile.root.transform,false);lamp.transform.localPosition=new Vector3(-3.1f,3.1f,12f);tile.lamp=lamp.AddComponent<Light>();tile.lamp.type=LightType.Point;tile.lamp.range=13;tile.lamp.color=new Color(1,.66f,.30f);tile.lamp.intensity=0;tile.lamp.shadows=LightShadows.None;}
  tiles.Enqueue(tile);
  tile.gameplay=new GameObject("Gameplay objects");tile.gameplay.transform.SetParent(tile.root.transform,false);
  var parent=tile.gameplay.transform;
@@ -139,9 +140,19 @@ public sealed class RunnerGame : MonoBehaviour {
   originZ+=shift;
  }
  void Follow(bool snap){
-  float dusk=(1-Mathf.Cos(distance/550f))*.5f,local=LocalDistance;
-  cam.backgroundColor=Color.Lerp(new Color(.65f,.78f,.87f),new Color(.35f,.29f,.37f),dusk);RenderSettings.fogColor=cam.backgroundColor;
-  if(sun){sun.color=Color.Lerp(new Color(1,.87f,.70f),new Color(1,.56f,.32f),dusk);sun.intensity=Mathf.Lerp(1.25f,.65f,dusk);}
+  float local=LocalDistance;
+  float phase=Mathf.Repeat(distance/2400f+.25f,1f);
+  float elevation=Mathf.Sin(phase*Mathf.PI*2f);
+  float daylight=Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.12f,.45f,elevation));
+  float twilight=Mathf.Clamp01(1-Mathf.Abs(elevation)*4);
+  Color sky=Color.Lerp(new Color(.025f,.045f,.12f),new Color(.24f,.58f,.94f),daylight);
+  sky=Color.Lerp(sky,new Color(.92f,.43f,.22f),twilight*.65f);
+  cam.backgroundColor=sky;RenderSettings.fogColor=sky;
+  RenderSettings.ambientLight=Color.Lerp(new Color(.12f,.16f,.28f),new Color(.68f,.70f,.74f),daylight);
+  if(sun){sun.transform.rotation=Quaternion.Euler(phase*360f,-35,0);sun.color=Color.Lerp(new Color(1,.94f,.82f),new Color(1,.48f,.22f),twilight);sun.intensity=daylight*1.45f;}
+  if(!cycleSky){var shader=Shader.Find("Skybox/Procedural");if(shader){cycleSky=new Material(shader);RenderSettings.skybox=cycleSky;}}
+  if(cycleSky){cycleSky.SetColor("_SkyTint",sky);cycleSky.SetColor("_GroundColor",Color.Lerp(new Color(.03f,.04f,.08f),new Color(.48f,.40f,.30f),daylight));cycleSky.SetFloat("_Exposure",Mathf.Lerp(.12f,1.2f,daylight));RenderSettings.sun=sun;}
+  foreach(var tile in tiles)if(tile.lamp)tile.lamp.intensity=(1-daylight)*2.4f;
   if(pursuer!=null){pursuer.Root.position=new Vector3(player.position.x*.7f,0,local-chaseGap);pursuer.Pose(distance-chaseGap,false,false,Time.deltaTime);}
   if(citadel)citadel.position=new Vector3(0,0,local+94);
   float velocity01=Mathf.InverseLerp(8,20,speed);float desiredFov=Mathf.Lerp(62,71,velocity01);
@@ -239,5 +250,5 @@ public sealed class RunnerGame : MonoBehaviour {
   if(daily.Ready&&ArButton(new Rect(left,h-133,panelW,28),"استلم 50 ليرة")){wallet+=daily.Claim();PlayerPrefs.SetInt("HaraRunWallet",wallet);PlayerPrefs.Save();}
   if(ArButton(new Rect(left,h-70,panelW,50),"ابدأ الركض")){menu=false;Setup();}
  }
- void OnDestroy(){daily?.Flush();PlayerPrefs.Save();ui?.Dispose();if(world)Destroy(world.gameObject);if(cam)Destroy(cam.gameObject);if(sun)Destroy(sun.gameObject);art?.Dispose();foreach(var m in materials.Values)if(m)Destroy(m);}
+ void OnDestroy(){daily?.Flush();PlayerPrefs.Save();ui?.Dispose();if(world)Destroy(world.gameObject);if(cam)Destroy(cam.gameObject);if(sun)Destroy(sun.gameObject);if(cycleSky){if(RenderSettings.skybox==cycleSky)RenderSettings.skybox=null;Destroy(cycleSky);}art?.Dispose();foreach(var m in materials.Values)if(m)Destroy(m);}
  }}
