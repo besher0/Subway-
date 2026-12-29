@@ -6,6 +6,13 @@ namespace HaraRun {
   public static void Validate(){
    int rows=0,errors=0;
    if(RunnerRules.Score(100.8f,10,0)!=200||RunnerRules.Score(100.8f,10,200)!=400||Mathf.Abs(RunnerRules.DistanceBonus(10,.1f,.05f)-.5f)>.0001f||RunnerRules.DistanceBonus(10,.1f,0)!=0){Debug.LogError("Score multiplier regression.");errors++;}
+   Vector3 o=Vector3.zero,approach=new Vector3(0,0,-2),passed=new Vector3(0,0,2);
+   if(!RunnerRules.ObstacleHit(CoursePlanner.Kind.Crate,o,approach,passed,0,0)||
+      RunnerRules.ObstacleHit(CoursePlanner.Kind.Crate,o,approach+Vector3.up*1.5f,passed+Vector3.up*1.5f,0,0)||
+      RunnerRules.ObstacleHit(CoursePlanner.Kind.Barrel,o,approach+Vector3.right*2.4f,passed+Vector3.right*2.4f,0,0)||
+      !RunnerRules.ObstacleHit(CoursePlanner.Kind.Canopy,o,approach,passed,0,0)||
+      RunnerRules.ObstacleHit(CoursePlanner.Kind.Canopy,o,approach,passed,1,1)||
+      !RunnerRules.ObstacleHit(CoursePlanner.Kind.Canopy,o,approach+Vector3.up*.8f,passed+Vector3.up*.8f,1,1)){Debug.LogError("Swept obstacle regression.");errors++;}
    for(int seed=1;seed<=4;seed++)for(int segment=0;segment<500;segment++){
     var a=CoursePlanner.Plan(seed,segment);var b=CoursePlanner.Plan(seed,segment);
     if(a.Length!=CoursePlanner.RowsPerSegment)errors++;

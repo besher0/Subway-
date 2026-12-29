@@ -1,0 +1,3 @@
+# Collision and pickup pass
+Obstacle overlap is checked over the full horizontal movement interval with per-kind dimensions. Low obstacles require sufficient jump height throughout the overlap. Overhead obstacles require sufficient duck amount and low feet throughout the overlap. Magnet coins move toward the player in three dimensions. Reusable sparks show collection and impact.
+Validation: use Hara Run > Validate Prototype Assets to exercise representative crossing, jumping, adjacent-lane and sliding cases. In Play mode test all five obstacles at low and high speed, inspect the pickups, and run beyond 960 m to check floating-origin shifting. No Unity runtime test has been completed for this change.
