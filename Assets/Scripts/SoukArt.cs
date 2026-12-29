@@ -186,19 +186,40 @@ public sealed class SoukArt : IDisposable {
     Box(root,"Cart bed",new Vector3(0,.60f,0),new Vector3(1.26f,.17f,1.16f),wood);
     Box(root,"Cart load",new Vector3(0,.86f,0),new Vector3(1.03f,.42f,.94f),cream);
     for(int side=-1;side<=1;side+=2){
-     var wheel=Part(root,"Wooden cart wheel",PrimitiveType.Cylinder,new Vector3(side*.70f,.32f,0),new Vector3(.62f,.075f,.62f),wood);wheel.localRotation=Quaternion.Euler(0,0,90);
-     var hub=Part(root,"Cart wheel hub",PrimitiveType.Cylinder,new Vector3(side*.79f,.32f,0),new Vector3(.25f,.055f,.25f),iron);hub.localRotation=Quaternion.Euler(0,0,90);
+     var wheel=Part(root,"Wooden cart wheel",PrimitiveType.Cylinder,new Vector3(side*.70f,.31f,0),new Vector3(.62f,.075f,.62f),wood);wheel.localRotation=Quaternion.Euler(0,0,90);
+     var hub=Part(root,"Cart wheel hub",PrimitiveType.Cylinder,new Vector3(side*.79f,.31f,0),new Vector3(.25f,.055f,.25f),iron);hub.localRotation=Quaternion.Euler(0,0,90);
      Box(root,"Cart rails",new Vector3(side*.61f,.80f,0),new Vector3(.08f,.27f,1.19f),wood);
     }
     for(int k=0;k<3;k++)Part(root,"Clay cargo",PrimitiveType.Sphere,new Vector3((k-1)*.31f,1.04f,.05f),new Vector3(.29f,.30f,.29f),clay);
     break;
    case CoursePlanner.Kind.Canopy:
    case CoursePlanner.Kind.HangingRug:
-    Box(root,"Suspended timber frame",new Vector3(0,1.93f,0),new Vector3(1.65f,.18f,.85f),wood);
-    Box(root,"Hanging market cloth",new Vector3(0,1.65f,0),new Vector3(1.60f,.48f,.19f),kind==CoursePlanner.Kind.Canopy?cream:rug);
+    // Independent stalls: each upright rests on a plinth at road level.
+    bool canopy=kind==CoursePlanner.Kind.Canopy;
+    Box(root,"Mortised lintel",new Vector3(0,1.99f,0),new Vector3(2.14f,.18f,.31f),wood);
     for(int side=-1;side<=1;side+=2){
-     Box(root,"Hanging strap",new Vector3(side*.68f,2.50f,0),new Vector3(.035f,1.05f,.04f),iron);
-     Part(root,"Frame rivet",PrimitiveType.Sphere,new Vector3(side*.69f,1.93f,-.43f),Vector3.one*.092f,brass);
+     float x=side*.92f;
+     Box(root,"Stone footing",new Vector3(x,.095f,0),new Vector3(.30f,.19f,.64f),Mat("footing",new Color(.54f,.46f,.34f),true));
+     Box(root,"Cedar upright",new Vector3(x,1.06f,0),new Vector3(.15f,1.76f,.19f),wood);
+     for(int j=0;j<2;j++)Box(root,"Foot and cap ironwork",new Vector3(x,.25f+j*1.57f,0),new Vector3(.174f,.11f,.214f),iron);
+     var brace=Box(root,"Knee brace",new Vector3(side*.74f,1.74f,0),new Vector3(.086f,.54f,.11f),wood);
+     brace.localRotation=Quaternion.Euler(0,0,-side*45);
+     Box(root,"Brass pin",new Vector3(x,1.99f,-.161f),new Vector3(.078f,.078f,.022f),brass);
+    }
+    if(canopy){
+     for(int j=0;j<9;j++){
+      var fabric=j%2==0?rug:cream;
+      var roof=Box(root,"Striped awning",new Vector3((j-4)*.23f,2.095f,-.13f),new Vector3(.231f,.08f,.88f),fabric);
+      roof.localRotation=Quaternion.Euler(-14,0,0);
+      Box(root,"Awning drop",new Vector3((j-4)*.23f,1.715f,-.54f),new Vector3(.231f,.56f,.052f),fabric);
+     }
+    }else{
+     Box(root,"Knotted rug",new Vector3(0,1.71f,-.17f),new Vector3(1.63f,.59f,.056f),rug);
+     for(int row=0;row<2;row++)Box(root,"Woven braid",new Vector3(0,1.48f+row*.36f,-.204f),new Vector3(1.59f,.034f,.015f),cream);
+     for(int j=-3;j<=3;j++){
+      var motif=Box(root,"Woven diamond",new Vector3(j*.22f,1.66f,-.208f),new Vector3(.125f,.125f,.017f),j%2==0?cream:brass);
+      motif.localRotation=Quaternion.Euler(0,0,45);
+     }
     }
     break;
    default:
@@ -211,11 +232,6 @@ public sealed class SoukArt : IDisposable {
  public void DecorateBarrier(Transform barrier){
   var trim=Mat("crate trim",new Color(.23f,.13f,.06f));var iron=Mat("iron",new Color(.15f,.15f,.13f));
   for(int side=-1;side<=1;side+=2){Box(barrier,"Iron band",new Vector3(side*.32f,0,-.52f),new Vector3(.075f,1.04f,.04f),iron);Box(barrier,"Upper bracket",new Vector3(side*.44f,.60f,0),new Vector3(.06f,.22f,.65f),trim);}
- }
- public void DecorateCoin(Transform coin){
-  var gold=Mat("coin rim",new Color(.92f,.63f,.18f));gold.SetFloat("_Metallic",.62f);gold.SetFloat("_Glossiness",.42f);
-  Part(coin,"Raised lira face",PrimitiveType.Cylinder,new Vector3(0,1.03f,0),new Vector3(.78f,.07f,.78f),gold);
-  Part(coin,"Raised lira reverse",PrimitiveType.Cylinder,new Vector3(0,-1.03f,0),new Vector3(.78f,.07f,.78f),gold);
  }
  public void Dispose(){foreach(var m in mats.Values)UnityEngine.Object.Destroy(m);foreach(var t in textures)UnityEngine.Object.Destroy(t);Geometry.Dispose();}
 }

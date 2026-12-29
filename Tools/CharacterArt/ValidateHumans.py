@@ -1,7 +1,7 @@
 import gzip,struct,math
 from pathlib import Path
 from collections import deque
-for p in sorted(Path('human-output').glob('*.bytes')):
+for p in sorted(Path('human-output').glob('Runner*.bytes')):
  b=gzip.decompress(p.read_bytes()); off=0
  def rd(fmt):
   global off
@@ -26,3 +26,13 @@ for fps in (30,60,120):
   maxlen=max(maxlen,len(q))
  assert maxlen<=fps//2+1 and z>1920
  print(fps,'fps trail bounded',maxlen,'samples, distance',round(z))
+b=gzip.decompress(Path('human-output/MarketLoot.bytes').read_bytes());off=4;assert b[:4]==b'HRP1'
+for name in ['Citadel','Magnet','Multiplier','Purse']:
+ n,g=rd('ii');assert 0<n<65536 and 0<g<=12
+ v=[rd('6f') for i in range(n)]
+ assert all(math.isfinite(x)and abs(x)<1.001 for p in v for x in p)
+ for i in range(g):
+  *c,k=rd('5fi');assert 0<k<=180000 and k%3==0
+  assert max(rd(str(k)+'H'))<n
+ print(name,n,'vertices',g,'finishes OK')
+assert off==len(b)

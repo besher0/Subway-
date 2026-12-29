@@ -44,6 +44,13 @@ palettes=[
  [(0.56,.36,.25),(.71,.64,.48),(.18,.24,.21),(.13,.15,.14),(.37,.13,.08),(.10,.075,.05),(.075,.052,.04),(.78,.76,.70),(.17,.11,.07),(.58,.42,.18)],
  [(.59,.37,.26),(.79,.73,.60),(.30,.16,.10),(.17,.15,.13),(.44,.19,.09),(.09,.065,.045),(.10,.075,.065),(.79,.76,.71),(.19,.13,.08),(.62,.44,.21)],
  [(.49,.31,.23),(.53,.57,.49),(.19,.22,.19),(.12,.13,.11),(.37,.29,.15),(.08,.063,.045),(.055,.042,.032),(.78,.76,.71),(.12,.09,.055),(.57,.42,.23)]]
+for i,palette in enumerate(palettes):
+ palette.extend([(.31,.145,.062),(.425,.215,.085)])
+ palette[2]=[(.08,.245,.245),(.39,.115,.065),(.115,.155,.237)][i]
+ palette[4]=[(.59,.094,.047),(.51,.095,.082),(.67,.383,.082)][i]
+ palette[9]=(.87,.64,.274)
+ if i==1:palette[6]=(.24,.205,.18)
+ palette[3]=[(.105,.129,.15),(.16,.104,.082),(.095,.12,.17)][i]
 base_ids=sorted({i for f in groups['body'] for i in f})
 def build(variant):
  vv=[p.copy() for p in v]
@@ -89,13 +96,13 @@ def build(variant):
   p=coords[i].copy(); m=mat(vv[i],[i]);n=norm(normals[i])
   # Slight cloth thickness + subtle irregular folds, not a painted naked silhouette.
   if m!=0:
-   amp=.018 if m in (1,2,3,4) else .009
-   if m==3:amp+=.028 + .020*math.sin(math.pi*max(0,min(1,(yr(vv[i][1])-.07)/.49)))
+   amp=.002 if m==1 else .010
+   if m==3:amp+=.008 + .010*math.sin(math.pi*max(0,min(1,(yr(vv[i][1])-.07)/.49)))
    amp+=.004*math.sin(55*p[1]+13*p[0])*math.sin(39*p[0]+p[1]*12)
    p=[p[k]+amp*n[k] for k in range(3)]
    if m==3 and abs(p[0])<.11 and .48<yr(vv[i][1])<.563 and p[2]>.03:p[2]=max(p[2],.145-.33*abs(p[0]))
   ids[i]=add(p,four(weights[i]))
- polygons(groups['body'],lambda f:mat(avg([vv[i]for i in f]),f),lambda i:ids[i])
+ polygons([f for f in groups['body'] if yr(avg([vv[i]for i in f])[1])>.52 or abs(avg([vv[i]for i in f])[0])>3.5],lambda f:mat(avg([vv[i]for i in f]),f),lambda i:ids[i])
  # Scalp cap follows actual skull surface; short hairline and tapered sides.
  hairids={}
  heady=heads[idx['head']][1]
@@ -114,15 +121,6 @@ def build(variant):
   used=sorted({i for f in groups[group]for i in f});eye=avg([coords[i]for i in used]);fore=max(coords[i][2]for i in used)
   mp={i:add(coords[i],four({idx['head']:1})) for i in used}
   polygons(groups[group],lambda f:8 if avg([coords[i]for i in f])[2]>fore-.003 else 7,lambda i:mp[i])
- # Moustache: use a narrow dark strip on true upper-lip surface, following face geometry.
- if variant:
-  lip=[]
-  for f in groups['body']:
-   x,y,z=avg([coords[i]for i in f])
-   if abs(x)<.035 and heady-.032<y<heady-.019 and z>.185:lip.append(f)
-  for f in lip:
-   a=[add([coords[i][k]+.0025*norm(normals[i])[k] for k in range(3)],four({idx['head']:1}))for i in f]
-   for j in range(1,len(a)-1):tris[6].extend([a[0],a[j],a[j+1]])
  # Tailored layers. Each loop has a separate elliptical cross-section and follows the spine.
  from math import sin,cos,pi
  size=[1.78,1.73,1.82][variant]/1.78
@@ -178,8 +176,90 @@ def build(variant):
    y=.074+j*.018;r=.115+.007*sin(j)
    shell([(y-.014,r-.012,r+.006,.11),(y,r,r+.018,.11),(y+.017,r-.012,r+.006,.11)],1 if variant==0 else 3,True,(-1)**j*.13,.012)
    shell([(y-.003,r+.001,r+.019,.11),(y+.001,r+.001,r+.019,.11)],4 if variant==0 else 9,True,(-1)**j*.13)
+ 
+
+ # Sewn layers, using a local moving frame along the limbs.
+ def loft(rows,material,n=24,fold=.0):
+  last=[]
+  for i,(center,rx,rz,influence) in enumerate(rows):
+   axis=norm(sub(rows[min(i+1,len(rows)-1)][0],rows[max(0,i-1)][0]))
+   ref=[0,0,1] if abs(axis[2])<.95 else [1,0,0]
+   u=norm(cross(axis,ref));v=cross(u,axis)
+   ring=[]
+   for j in range(n):
+    a=2*pi*j/n;r=1+fold*cos(7*a+.45*i)
+    ring.append(add([center[k]+r*(rx*u[k]*sin(a)+rz*v[k]*cos(a))for k in range(3)],influence))
+   if last:
+    for j in range(n):
+     k=(j+1)%n;tris[material].extend([last[j],last[k],ring[k],last[j],ring[k],ring[j]])
+   last=ring
+ def point(a,b,u):return [x*(1-u)+y*u for x,y in zip(a,b)]
+ def limb(a,b,t,rx,rz,w):
+  return (point(heads[idx[a]],heads[idx[b]],t),rx,rz,four({idx[a]:1-w,idx[b]:w}))
+ def line(points,r,mi):
+  loft([(p,r,r,jacket(p[1]/size))for p in points],mi,8)
+ def rounded(x,y,z,rx,ry,rz,mi,bone):
+  rows=[]
+  for t,r in [(-1,.03),(-.98,.86),(-.88,1),(.88,1),(.98,.86),(1,.03)]:
+   rows.append(([x,(y+t*ry)*size,z],rx*r,rz*r,four({idx[bone]:1})))
+  loft(rows,mi,24)
+ for side in ['.L','.R']:
+  sg=1 if side=='.L' else -1
+  ua,la,wr,hip,knee,foot=[n+side for n in ('upperarm01','lowerarm01','wrist','upperleg01','lowerleg01','foot')]
+  # Gathered cotton sleeves and turned cuffs
+  sleeve=[limb(ua,la,t,a,a*.98,w) for t,a,w in [(-.16,.050,0),(.04,.087,0),(.29,.094,0),(.62,.088,.04),(.92,.081,.32)]]
+  sleeve.extend([limb(la,wr,t,a,a,w) for t,a,w in [(.09,.084,0),(.28,.088,0),(.49,.073,0),(.63,.078,0),(.70,.056,0),(.76,.051,0)]])
+  loft(sleeve,1,24,.055)
+  for t in [.69,.77]:
+   loft([limb(la,wr,t+q,r,r,0)for q,r in [(-.05,.053),(-.04,.068),(.032,.067),(.05,.033)]],1,24)
+  # Loose pleated trousers gathered into leather boots
+  leg=[limb(knee,foot,t,a,b,w)for t,a,b,w in [(.77,.052,.059,.15),(.72,.071,.07,.07),(.66,.079,.084,0),(.61,.104,.11,0),(.50,.098,.118,0),(.29,.126,.135,0),(.06,.124,.139,0)]]
+  leg.extend([limb(hip,knee,t,a,b,w)for t,a,b,w in [(.93,.131,.148,.35),(.71,.146,.165,.04),(.45,.159,.174,0),(.28,.16,.17,0),(.03,.149,.153,0),(-.15,.095,.105,0)]])
+  loft(leg,3,32,.048)
+  loft([limb(knee,foot,t,r,r*1.10,w) for t,r,w in [(1.07,.058,1),(.98,.074,.8),(.83,.069,.18),(.77,.081,.08),(.71,.083,.05),(.69,.070,.05)]],5)
+  loft([limb(knee,foot,t,r,r*1.10,.10)for t,r in [(.765,.080),(.76,.086),(.724,.086),(.72,.079)]],10)
+  fx,fy,fz=heads[idx[foot]]
+  rounded(fx,.049,fz+.072,.079,.045,.165,5,foot)
+  rounded(fx,.014,fz+.073,.081,.014,.168,6,foot)
+  # Trim the facing, two lines of gold piping
+  for dx in [.0,.012]:
+   line([[sg*(x+dx),y*size,z] for x,y,z in [(.051,1.08,.246),(.057,1.18,.244),(.065,1.28,.256),(.076,1.36,.246),(.106,1.45,.214),(.124,1.485,.158)]],.0035,9)
+ # Distinct leather shoulder straps and folded flap bag, visible in the chase view
+ for sg in ([1,-1] if variant==2 else [1 if variant==0 else -1]):
+  route=[(-.128,1.486,.105),(-.144,1.49,.045),(-.152,1.454,-.018),(-.132,1.41,-.060),(-.080,1.34,-.078),(-.018,1.26,-.086),(.058,1.166,-.072),(.132,1.07,-.064)]
+  pts=[[sg*x,y*size,z] for x,y,z in route]
+  loft([(p,.034,.013,jacket(p[1]/size))for p in pts],10,12)
+  for edge in (-1,1):
+   line([[x+edge*.019,y,z-.011] for x,y,z in pts[2:]],.0022,9)
+  if variant!=2:
+   x=.103*sg
+   rounded(x,1.04,-.106,.151,.117,.069,10,'spine05')
+   rounded(x,1.084,-.151,.15,.077,.037,11,'spine05')
+   rounded(x,1.022,-.19,.022,.066,.01,5,'spine05')
+   rounded(x,1.022,-.201,.018,.017,.007,9,'spine05')
+ if variant==2:
+  rounded(0,1.268,-.093,.040,.04,.019,9,'spine03')
+
+ # Irises with pupils, shaped brows and individually fitted facial hair.
  for side in (-1,1):
-  orb(.034*side,heady+.054,.212 if variant!=1 else .206,.025,.0045,.006,6,'head')
+  x=side*.030;z=[.210,.202,.211][variant];y=heady+[.040,.038,.040][variant]
+  orb(x,y,z,.006,.006,.0028,8,'head')
+  orb(x,y,z+.002,.0034,.0034,.0015,6,'head')
+  orb(x+.0015,y+.002,z+.0034,.0009,.0009,.0007,7,'head')
+  loft([([side*xx,heady+yy,z+zz],r,r*.75,four({idx['head']:1}))for xx,yy,zz,r in [(.010,.053,.006,.003),(.023,.055,.006,.005),(.037,.058,.002,.004),(.049,.056,-.004,.003),(.056,.051,-.01,.001)]],6,10)
+  if variant:
+   loft([([side*xx,heady+yy,z+zz],r,r*.87,four({idx['head']:1}))for xx,yy,zz,r in [(.001,-.026,.018,.006),(.013,-.025,.017,.009),(.025,-.027,.013,.008),(.036,-.032,.008,.006),(.044,-.038,.002,.002)]],6,12)
+ if variant==1:
+  # Select the outer jaw by depth and align the salt-and-pepper beard with its contour.
+  beard={}
+  for f in groups['body']:
+   x,y,z=avg([coords[i]for i in f]);dy=y-heady
+   if -.098<dy<min(.023,-.053+abs(x)*.60) and z>.134 and (dy<-.054 or abs(x)>.036):
+    for i in f:
+     if i not in beard:
+      n=norm(normals[i]);beard[i]=add([coords[i][k]+(.007+.002*sin(coords[i][0]*340))*n[k] for k in range(3)],four({idx['head']:1}))
+    a=[beard[i]for i in f]
+    for j in range(1,len(a)-1):tris[6].extend([a[0],a[j],a[j+1]])
 
  # Build little-endian compressed data with explicit schema. All lengths checked by runtime.
  out=bytearray(b'HRG1')
