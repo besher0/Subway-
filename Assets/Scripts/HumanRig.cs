@@ -69,11 +69,12 @@ public sealed class HumanRig {
   float lowest=float.PositiveInfinity;
   for(int i=0;i<2;i++){
    var ankle=ankles[i];
-   float sole=ankle.TransformPoint(soleCenters[i]).y;
-   lowest=Mathf.Min(lowest,sole-.145f*Mathf.Abs(ankle.forward.y));
+   Vector3 heel=rigRoot.InverseTransformPoint(ankle.TransformPoint(soleCenters[i]-Vector3.forward*.145f));
+   Vector3 toe=rigRoot.InverseTransformPoint(ankle.TransformPoint(soleCenters[i]+Vector3.forward*.145f));
+   lowest=Mathf.Min(lowest,Mathf.Min(heel.y,toe.y));
   }
-  float offset=Mathf.Clamp(rigRoot.position.y+lift-lowest,-.23f,.23f);
-  joints["root"].position+=Vector3.up*offset*(1-Mathf.SmoothStep(0,1,air*5));
+  float offset=Mathf.Clamp(lift-lowest,-.23f,.23f);
+  joints["root"].localPosition+=Vector3.up*offset*(1-Mathf.SmoothStep(0,1,air*5));
  }
  public void Idle(float time,bool greeting,float dt){
   float w=1-Mathf.Exp(-16*Mathf.Max(0,dt));
