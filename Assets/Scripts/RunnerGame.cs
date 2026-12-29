@@ -21,7 +21,7 @@ public sealed class RunnerGame : MonoBehaviour {
  readonly List<Obstacle> obstacles=new List<Obstacle>();
  MarketLoot loot; MarketObjectPool marketPool; PickupEffects effects; float lootClock,coinAngle,awardTime; string award;
  [SerializeField] GameObject characterPrefab; [SerializeField] ArtCatalog artCatalog; Transform world,player,body,citadel; RunnerAudio audioFx; float saveTimer,stride,landing;
- struct Trail { public float z,x,y,phase,air,duck,land; }
+ struct Trail { public float z,x,y,phase,air,duck,land,jumpPhase; }
  readonly Queue<Trail> trail=new Queue<Trail>();
  Trail lastTrail; Animator characterAnimator; float characterAnimatorSpeed=1; bool animatorSpeed,animatorSlide,animatorJump; static readonly int SpeedParam=Animator.StringToHash("Speed"), SlideParam=Animator.StringToHash("Slide"), JumpParam=Animator.StringToHash("Jump"); Camera cam; Light sun; Material cycleSky; SoukArt art; RunnerFigure figure;
  int lane,coins,best,wallet,selected; bool menu=true; const float chaseGap=4; float magnet,multiplier; float bonusScore; DailyProgress daily; RunnerFigure pursuer; float distance,speed,jumpY,slide,nextZ,jumpClock=-1,laneVelocity,jumpBuffer,slideBuffer; bool ended,paused;
@@ -36,7 +36,7 @@ public sealed class RunnerGame : MonoBehaviour {
  tiles.Clear();tilePool.Clear(); pickups.Clear(); obstacles.Clear();runSeed=menu?81342:System.Environment.TickCount;residents.Clear();activeResident=null;subtitleTime=0;residentsPaused=false;
  world=new GameObject("Generated world").transform;
  effects=world.gameObject.AddComponent<PickupEffects>();
- lane=1;coins=0;distance=0;originZ=0;impactPulse=0;visualLean=0;speed=8;jumpClock=-1;jumpY=0;slide=0;laneVelocity=0;jumpBuffer=0;slideBuffer=0;nextZ=0;ended=false;paused=false;tracking=false;magnet=0;multiplier=0;bonusScore=0;lootClock=0;coinAngle=0;stride=0;landing=0;trail.Clear();lastTrail=default;awardTime=0;saveTimer=0;
+ lane=1;coins=0;distance=0;originZ=0;impactPulse=0;visualLean=0;speed=8;jumpClock=-1;jumpY=0;slide=0;laneVelocity=0;jumpBuffer=0;slideBuffer=0;nextZ=0;ended=false;paused=false;tracking=false;magnet=0;multiplier=0;bonusScore=0;lootClock=0;coinAngle=0;stride=0;landing=0;trail.Clear();lastTrail=new Trail{jumpPhase=-1};awardTime=0;saveTimer=0;
  player=new GameObject("Runner").transform;player.SetParent(world);
  if(loot==null)loot=new MarketLoot();if(art==null) art=new SoukArt();marketPool=new MarketObjectPool(world,art,loot); figure=null; characterAnimator=null;animatorSpeed=animatorSlide=animatorJump=false; var chosen=artCatalog?artCatalog.Character(selected):null;if(!chosen)chosen=characterPrefab;if(chosen){body=Instantiate(chosen,player).transform;body.localPosition=Vector3.zero;body.localRotation=Quaternion.identity;characterAnimator=body.GetComponentInChildren<Animator>();if(characterAnimator){characterAnimatorSpeed=characterAnimator.speed;characterAnimator.applyRootMotion=false;if(characterAnimator.runtimeAnimatorController)foreach(var p in characterAnimator.parameters){if(p.nameHash==SpeedParam&&p.type==AnimatorControllerParameterType.Float)animatorSpeed=true;if(p.nameHash==SlideParam&&p.type==AnimatorControllerParameterType.Bool)animatorSlide=true;if(p.nameHash==JumpParam&&p.type==AnimatorControllerParameterType.Bool)animatorJump=true;}}}else{figure=new RunnerFigure(art,player,selected);body=figure.Root;} citadel=artCatalog&&artCatalog.citadel?Instantiate(artCatalog.citadel,world).transform:art.BuildCitadel(world);pursuer=new RunnerFigure(art,world,2);pursuer.Root.name="Market guard";
  if(!cam){var c=new GameObject("Runner camera");cam=c.AddComponent<Camera>();cam.fieldOfView=65;c.AddComponent<AudioListener>();cam.farClipPlane=140;cam.clearFlags=CameraClearFlags.Skybox;cam.backgroundColor=new Color(.65f,.78f,.87f);
@@ -125,8 +125,9 @@ public sealed class RunnerGame : MonoBehaviour {
  if(body)body.localRotation=Quaternion.Euler(0,0,visualLean);
  float duck=DuckAmount(slide);
  float air=jumpY/JumpHeight;
- if(dt>0&&pursuer!=null)trail.Enqueue(new Trail{z=distance,x=player.position.x,y=jumpY,phase=stride*Mathf.PI,air=air,duck=duck,land=landing});
- if(figure!=null)figure.Pose(stride*Mathf.PI,duck,air,landing,dt);else if(characterAnimator){if(animatorSpeed)characterAnimator.SetFloat(SpeedParam,speed);if(animatorSlide)characterAnimator.SetBool(SlideParam,slide>0);if(animatorJump)characterAnimator.SetBool(JumpParam,jumpY>0);}
+ float jumpPhase=jumpClock>=0?Mathf.Clamp01(jumpClock/JumpDuration):-1;
+ if(dt>0&&pursuer!=null)trail.Enqueue(new Trail{z=distance,x=player.position.x,y=jumpY,phase=stride*Mathf.PI,air=air,duck=duck,land=landing,jumpPhase=jumpPhase});
+ if(figure!=null)figure.Pose(stride*Mathf.PI,duck,air,landing,dt,jumpPhase);else if(characterAnimator){if(animatorSpeed)characterAnimator.SetFloat(SpeedParam,speed);if(animatorSlide)characterAnimator.SetBool(SlideParam,slide>0);if(animatorJump)characterAnimator.SetBool(JumpParam,jumpY>0);}
  awardTime=Mathf.Max(0,awardTime-dt);
  effects.Tick(dt);
  lootClock=Mathf.Repeat(lootClock+dt,Mathf.PI*2);coinAngle=Mathf.Repeat(coinAngle+dt*150f,360f);
@@ -199,7 +200,8 @@ public sealed class RunnerGame : MonoBehaviour {
    float t=Mathf.InverseLerp(a.z,b.z,targetZ);
    pursuer.Root.position=new Vector3(Mathf.Lerp(a.x,b.x,t),Mathf.Lerp(a.y,b.y,t),local-chaseGap);
    float guardPhase=targetZ<0?targetZ*Mathf.PI*.4f:Mathf.Lerp(a.phase,b.phase,t);
-   pursuer.Pose(guardPhase,Mathf.Lerp(a.duck,b.duck,t),Mathf.Lerp(a.air,b.air,t),Mathf.Lerp(a.land,b.land,t),Time.deltaTime);
+   float guardJump=a.jumpPhase>=0&&b.jumpPhase>=0?Mathf.Lerp(a.jumpPhase,b.jumpPhase,t):(t<.5f?a.jumpPhase:b.jumpPhase);
+   pursuer.Pose(guardPhase,Mathf.Lerp(a.duck,b.duck,t),Mathf.Lerp(a.air,b.air,t),Mathf.Lerp(a.land,b.land,t),Time.deltaTime,guardJump);
   }
   if(citadel)citadel.position=new Vector3(0,0,local+94);
   float velocity01=Mathf.InverseLerp(8,20,speed);float desiredFov=Mathf.Lerp(62,71,velocity01);

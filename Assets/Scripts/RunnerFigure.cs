@@ -77,8 +77,8 @@ public sealed class RunnerFigure {
   }
  }
  static void Blend(Transform t,Quaternion target,float weight){t.localRotation=Quaternion.Slerp(t.localRotation,target,weight);}
- public void Pose(float phase,float duck,float air,float landing,float dt){
-  if(human!=null){human.Pose(phase,duck,air,landing,dt);return;}
+ public void Pose(float phase,float duck,float air,float landing,float dt,float jumpPhase=-1){
+  if(human!=null){human.Pose(phase,duck,air,landing,dt,jumpPhase);return;}
   bool slide=duck>.3f,jump=air>.05f;
   float bob=Mathf.Abs(Mathf.Sin(phase))*.035f;
   float blend=1-Mathf.Exp(-18*Mathf.Max(0,dt));

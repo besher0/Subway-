@@ -12,11 +12,13 @@ public static class HumanRigValidation {
     var mesh=go.GetComponentInChildren<SkinnedMeshRenderer>();
     if(!mesh||!mesh.sharedMesh||mesh.bones.Length!=24)throw new System.Exception("Invalid character rig "+i);
     if(!Resources.Load<Texture2D>("Art/Characters/Runner"+i))throw new System.Exception("Missing portrait "+i);
+    if(mesh.sharedMesh.uv.Length!=mesh.sharedMesh.vertexCount||mesh.sharedMesh.tangents.Length!=mesh.sharedMesh.vertexCount)throw new System.Exception("Missing character surface coordinates "+i);
     var baked=new Mesh();
     try{
-     for(int frame=0;frame<24;frame++){
+     for(int frame=0;frame<32;frame++){
       float turn=frame*Mathf.PI/6;
-      rig.Pose(turn,frame>=16&&frame<22?1:0,frame>=12&&frame<16?1:0,frame==22?1:0,.08f);
+      float jump=frame>=12&&frame<20?(frame-12)/7f:-1;
+      rig.Pose(turn,frame>=23&&frame<29?1:0,jump>=0?4*jump*(1-jump):0,frame==20||frame==29?1:0,.08f,jump);
       mesh.BakeMesh(baked);
       if(baked.vertexCount!=mesh.sharedMesh.vertexCount)throw new System.Exception("Missing vertices");
       foreach(var p in baked.vertices)if(!(p.sqrMagnitude<16f))throw new System.Exception("Invalid deformation at frame "+frame);
