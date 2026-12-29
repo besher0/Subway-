@@ -196,6 +196,7 @@ public sealed class SoukArt : IDisposable {
   return root;
  }
  public Transform BuildObstacle(Transform parent,Vector3 position,CoursePlanner.Kind kind){
+  var imported=MarketModelAssets.Create(parent,position,kind,this);if(imported)return imported;
   var root=new GameObject("Market "+kind).transform;root.SetParent(parent,false);root.localPosition=position;
   var wood=Mat("cedar",new Color(.49f,.31f,.18f));var iron=Mat("iron",new Color(.15f,.15f,.13f));var clay=Mat("terracotta",new Color(.60f,.34f,.20f));
   var cream=Mat("canvas",new Color(.90f,.83f,.66f));var rug=Mat("rug",new Color(.65f,.20f,.14f));var brass=Mat("brass",new Color(.72f,.48f,.19f));

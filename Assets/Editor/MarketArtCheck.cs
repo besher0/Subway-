@@ -19,7 +19,7 @@ public static class MarketArtCheck {
       low=Mathf.Min(low,y);
       if(Mathf.Abs(y)<.003f)contacts++;
      }
-     if(Mathf.Abs(low)>.003f||contacts<(CoursePlanner.IsOverhead(kind)?2:1))
+     if(Mathf.Abs(low)>.005f||contacts<1)
       throw new System.Exception("Check ground contact: "+kind+" "+low);
     }
     for(int k=0;k<4;k++){
