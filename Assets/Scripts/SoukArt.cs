@@ -241,6 +241,11 @@ public sealed class SoukArt : IDisposable {
   var trim=Mat("crate trim",new Color(.23f,.13f,.06f));var iron=Mat("iron",new Color(.15f,.15f,.13f));
   for(int side=-1;side<=1;side+=2){Box(barrier,"Iron band",new Vector3(side*.32f,0,-.52f),new Vector3(.075f,1.04f,.04f),iron);Box(barrier,"Upper bracket",new Vector3(side*.44f,.60f,0),new Vector3(.06f,.22f,.65f),trim);}
  }
+ public void SetLanternGlow(float night){
+  if(!mats.TryGetValue("lantern glass",out var glass))return;
+  glass.EnableKeyword("_EMISSION");
+  glass.SetColor("_EmissionColor",new Color(1f,.48f,.12f)*Mathf.Clamp01(night)*1.6f);
+ }
  public void Dispose(){foreach(var m in mats.Values)UnityEngine.Object.Destroy(m);foreach(var t in textures)UnityEngine.Object.Destroy(t);Geometry.Dispose();}
 }
 }

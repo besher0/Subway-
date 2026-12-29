@@ -152,18 +152,26 @@ public sealed class RunnerGame : MonoBehaviour {
  }
  void Follow(bool snap){
   float local=LocalDistance;
-  float phase=Mathf.Repeat(distance/2400f+.25f,1f);
+  // Start at noon; sunset at 300m, midnight at 600m, sunrise at 900m.
+  float phase=Mathf.Repeat(distance/1200f+.25f,1f);
   float elevation=Mathf.Sin(phase*Mathf.PI*2f);
   float daylight=Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.12f,.45f,elevation));
   float twilight=Mathf.Clamp01(1-Mathf.Abs(elevation)*4);
   Color sky=Color.Lerp(new Color(.025f,.045f,.12f),new Color(.24f,.58f,.94f),daylight);
   sky=Color.Lerp(sky,new Color(.92f,.43f,.22f),twilight*.65f);
-  cam.backgroundColor=sky;RenderSettings.fogColor=sky;
+  cam.backgroundColor=sky;RenderSettings.fogColor=Color.Lerp(new Color(.045f,.055f,.10f),new Color(.66f,.74f,.82f),daylight);
+  RenderSettings.fogStartDistance=Mathf.Lerp(65,105,daylight);RenderSettings.fogEndDistance=140;
+  RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
   RenderSettings.ambientLight=Color.Lerp(new Color(.12f,.16f,.28f),new Color(.68f,.70f,.74f),daylight);
   if(sun){sun.transform.rotation=Quaternion.Euler(phase*360f,-35,0);sun.color=Color.Lerp(new Color(1,.94f,.82f),new Color(1,.48f,.22f),twilight);sun.intensity=daylight*1.45f;}
   if(!cycleSky){var shader=Shader.Find("Skybox/Procedural");if(shader){cycleSky=new Material(shader);RenderSettings.skybox=cycleSky;}}
   if(cycleSky){cycleSky.SetColor("_SkyTint",sky);cycleSky.SetColor("_GroundColor",Color.Lerp(new Color(.03f,.04f,.08f),new Color(.48f,.40f,.30f),daylight));cycleSky.SetFloat("_Exposure",Mathf.Lerp(.12f,1.2f,daylight));RenderSettings.sun=sun;}
-  foreach(var tile in tiles)if(tile.lamp)tile.lamp.intensity=(1-daylight)*2.4f;
+  foreach(var tile in tiles)if(tile.lamp){
+   float night=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.10f,.22f,elevation));
+   tile.lamp.intensity=night*2.4f;
+   tile.lamp.enabled=night>.015f;
+  }
+  art?.SetLanternGlow(1-daylight);
   if(pursuer!=null){
    float targetZ=distance-chaseGap;
    while(trail.Count>0&&trail.Peek().z<=targetZ) lastTrail=trail.Dequeue();
