@@ -23,7 +23,7 @@ The prefab should have its origin at the feet, metre-scale proportions, forward 
 
 Alternatively create an **Hara Run / Art Catalog** asset, populate Roadside Characters with prefab, portrait, display name, exact subtitle, and audio clip; assign it to RunnerGame. Additional residents can be added in the array. Playable imported character portraits and names can also be added in catalog order.
 
-A resident is placed outside the running lanes every other segment, faces the corridor, and triggers once per pass within 12 metres. Speech uses a spatial AudioSource, no doppler, and a cooldown while the previous subtitle is active. The fallback mannequin has idle/gesture animation. The Arabic prototype text path supports plain single-line Arabic but needs runtime testing and a full bidi/shaping library for complex mixed-script captions.
+A resident is placed outside the running lanes every other segment, faces the corridor, and triggers once per pass within 12 metres. Speech uses a spatial AudioSource, no doppler, and a cooldown while the previous subtitle is active. The fallback now uses an original, anatomically based skinned 3D character with idle/gesture animation. It is not a scan of either actor. The Arabic prototype text path supports plain single-line Arabic but needs runtime testing and a full bidi/shaping library for complex mixed-script captions.
 
 Actor recordings and 3D likeness assets are currently **not provided**. Obtain the clean permitted recordings and models; do not extract soundtrack/music from a TV episode.
 

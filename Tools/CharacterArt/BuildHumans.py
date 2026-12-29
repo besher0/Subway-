@@ -1,0 +1,144 @@
+"""Generate compact skinned character assets from the CC0 MakeHuman base.
+All clothing and poses are original prototype work; no actor likeness scans."""
+import json, math, gzip, struct, os
+from collections import defaultdict
+from pathlib import Path
+src=Path('mh-src')
+v=[]; groups=defaultdict(list); g=''
+for l in (src/'base.obj').read_text().splitlines():
+ a=l.split()
+ if not a:continue
+ if a[0]=='v':v.append([float(x) for x in a[1:4]])
+ elif a[0]=='g':g=a[1]
+ elif a[0]=='f':groups[g].append([int(x.split('/')[0])-1 for x in a[1:]])
+sk=json.loads((src/'default.mhskel').read_text())
+raw_weights=json.loads((src/'default_weights.mhw').read_text())['weights']
+bones=sk['bones']; selected={'root','spine05','spine03','spine01','neck03','head'}
+for side in ('L','R'):
+ for n in ('pelvis','clavicle','upperarm01','lowerarm01','wrist','upperleg01','lowerleg01','foot','toe1-1'):
+  if n+'.'+side in bones:selected.add(n+'.'+side)
+def ancestor(n):
+ while n is not None and n not in selected:n=bones[n]['parent']
+ return n
+order=[]
+while len(order)<len(selected):
+ for n in sorted(selected):
+  if n not in order and (ancestor(bones[n]['parent']) is None or ancestor(bones[n]['parent']) in order):order.append(n)
+idx={n:i for i,n in enumerate(order)}
+weights=defaultdict(lambda:defaultdict(float))
+for n,pairs in raw_weights.items():
+ i=idx[ancestor(n) or 'root']
+ for vert,weight in pairs:weights[vert][i]+=weight
+def avg(points):
+ return [sum(p[i] for p in points)/len(points) for i in range(3)]
+def norm(a):
+ l=math.sqrt(sum(x*x for x in a));return [x/max(l,1e-8) for x in a]
+def sub(a,b):return [a[i]-b[i] for i in range(3)]
+def cross(a,b):return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+def target(name):
+ return [(int(a[0]),*[float(x) for x in a[1:4]]) for l in (src/(name+'.target')).read_text().splitlines() if (a:=l.split()) and len(a)==4 and a[0].isdigit()]
+young=target('caucasian-male-young'); old=target('caucasian-male-old')
+muscle=target('universal-male-young-maxmuscle-averageweight'); heavy=target('universal-male-old-averagemuscle-maxweight')
+# matte linen, wool, leather, hair, skin, eyes, brass
+palettes=[
+ [(0.56,.36,.25),(.71,.64,.48),(.18,.24,.21),(.13,.15,.14),(.37,.13,.08),(.10,.075,.05),(.075,.052,.04),(.78,.76,.70),(.17,.11,.07),(.58,.42,.18)],
+ [(.59,.37,.26),(.79,.73,.60),(.30,.16,.10),(.17,.15,.13),(.44,.19,.09),(.09,.065,.045),(.10,.075,.065),(.79,.76,.71),(.19,.13,.08),(.62,.44,.21)],
+ [(.49,.31,.23),(.53,.57,.49),(.19,.22,.19),(.12,.13,.11),(.37,.29,.15),(.08,.063,.045),(.055,.042,.032),(.78,.76,.71),(.12,.09,.055),(.57,.42,.23)]]
+base_ids=sorted({i for f in groups['body'] for i in f})
+def build(variant):
+ vv=[p.copy() for p in v]
+ age=[.05,.72,.25][variant]; muscle_amt=[.28,.05,.43][variant];weight=[.05,.33,.07][variant]
+ for a,fac in [(young,1-age),(old,age),(muscle,muscle_amt),(heavy,weight)]:
+  for i,*d in a:
+   for j in range(3):vv[i][j]+=d[j]*fac
+ floor=min(vv[i][1] for i in base_ids); ceiling=max(vv[i][1] for i in base_ids)
+ scale=[1.78,1.73,1.82][variant]/(ceiling-floor)
+ center=sum(vv[i][2] for i in sk['joints'][bones['root']['head']])/len(sk['joints'][bones['root']['head']])
+ coords=[[p[0]*scale,(p[1]-floor)*scale,(p[2]-center)*scale] for p in vv]
+ heads=[avg([coords[i] for i in sk['joints'][bones[n]['head']]]) for n in order]
+ # Determine skin/garment regions using body proportions and hand/wrist positions.
+ h=ceiling-floor
+ yr=lambda y:(y-floor)/h
+ wrist=abs(vv[sk['joints'][bones['wrist.L']['head']][0]][0])
+ xhand=wrist-.12
+ def mat(p,ids=None):
+  x,y,z=p; f=yr(y)
+  if f>.862 or (abs(x)>xhand and f>.53):return 0
+  if ids and sum(sum(weights[i].get(idx['wrist.'+s],0) for s in ('L','R')) for i in ids)/len(ids)>.40:return 0
+  if f<.067:return 5
+  if f<.563:return 3
+  if f<.598 and abs(x)<1.9:return 4
+  return 2
+ verts=[]; ws=[]; tris=[[] for _ in palettes[variant]];normals=defaultdict(lambda:[0,0,0])
+ for f in groups['body']:
+  n=cross(sub(coords[f[1]],coords[f[0]]),sub(coords[f[2]],coords[f[0]]))
+  for i in f:
+   for k in range(3):normals[i][k]+=n[k]
+ def add(p,weight):
+  i=len(verts);verts.append(p);ws.append(weight);return i
+ def four(w):
+  items=sorted(w.items(),key=lambda x:-x[1])[:4];total=sum(x[1] for x in items)
+  if total<1e-8:items=[(idx['root'],1.)];total=1
+  return [(i,w/total)for i,w in items]+[(0,0)]*(4-len(items))
+ def polygons(faces,mi,lookup):
+  for f in faces:
+   m=mi(f);a=[lookup(i)for i in f]
+   for j in range(1,len(a)-1):tris[m].extend([a[0],a[j],a[j+1]])
+ ids={}
+ for i in base_ids:
+  p=coords[i].copy(); m=mat(vv[i],[i]);n=norm(normals[i])
+  # Slight cloth thickness + subtle irregular folds, not a painted naked silhouette.
+  if m!=0:
+   amp=.018 if m in (1,2,3,4) else .009
+   if m==3:amp+=.028 + .020*math.sin(math.pi*max(0,min(1,(yr(vv[i][1])-.07)/.49)))
+   amp+=.004*math.sin(55*p[1]+13*p[0])*math.sin(39*p[0]+p[1]*12)
+   p=[p[k]+amp*n[k] for k in range(3)]
+   if m==3 and abs(p[0])<.11 and .48<yr(vv[i][1])<.563 and p[2]>.03:p[2]=max(p[2],.145-.33*abs(p[0]))
+  ids[i]=add(p,four(weights[i]))
+ polygons(groups['body'],lambda f:mat(avg([vv[i]for i in f]),f),lambda i:ids[i])
+ # Scalp cap follows actual skull surface; short hairline and tapered sides.
+ hairids={}
+ heady=heads[idx['head']][1]
+ def scalp(f):
+  p=avg([coords[i]for i in f]);x,y,z=p
+  return y>heady+(.055 if z<.09 else .110 if z>.17 else .082)+(.02 if variant==1 else 0)
+ for f in groups['body']:
+  if not scalp(f):continue
+  for i in f:
+   if i not in hairids:
+    n=norm(normals[i]);p=coords[i];hairids[i]=add([p[k]+(.009 if variant==1 else .014)*n[k] for k in range(3)],four({idx['head']:1}))
+  a=[hairids[i]for i in f]
+  for j in range(1,len(a)-1):tris[6].extend([a[0],a[j],a[j+1]])
+ # Actual helper eyeball mesh, iris at front-most part of sphere.
+ for side,group in [('L','helper-l-eye'),('R','helper-r-eye')]:
+  used=sorted({i for f in groups[group]for i in f});eye=avg([coords[i]for i in used]);fore=max(coords[i][2]for i in used)
+  mp={i:add(coords[i],four({idx['head']:1})) for i in used}
+  polygons(groups[group],lambda f:8 if avg([coords[i]for i in f])[2]>fore-.003 else 7,lambda i:mp[i])
+ # Moustache: use a narrow dark strip on true upper-lip surface, following face geometry.
+ if variant:
+  lip=[]
+  for f in groups['body']:
+   x,y,z=avg([coords[i]for i in f])
+   if abs(x)<.035 and heady-.032<y<heady-.019 and z>.185:lip.append(f)
+  for f in lip:
+   a=[add([coords[i][k]+.0025*norm(normals[i])[k] for k in range(3)],four({idx['head']:1}))for i in f]
+   for j in range(1,len(a)-1):tris[6].extend([a[0],a[j],a[j+1]])
+ # Build little-endian compressed data with explicit schema. All lengths checked by runtime.
+ out=bytearray(b'HRG1')
+ def pack(fmt,*args):out.extend(struct.pack('<'+fmt,*args))
+ pack('i',len(order))
+ for n,p in zip(order,heads):
+  b=n.encode();pack('B',len(b));out.extend(b);pack('i3f',idx.get(ancestor(bones[n]['parent']),-1),*p)
+ pack('i',len(verts))
+ for p,w in zip(verts,ws):pack('3f4B4f',*p,*[i for i,x in w],*[x for i,x in w])
+ pack('i',len(tris))
+ for c,t in zip(palettes[variant],tris):
+  pack('3fi',*c,len(t))
+  pack(str(len(t))+'H',*t)
+ assert len(verts)<65536
+ name='Runner'+str(variant)
+ with gzip.open('human-output/'+name+'.bytes','wb',compresslevel=9) as f:f.write(out)
+ # Preview data for Blender; Unity has the same vertices, bone bind pose and materials.
+ Path('human-output/'+name+'.json').write_text(json.dumps({'verts':verts,'tris':tris,'colors':palettes[variant],'weights':ws,'bones':order,'heads':heads,'parents':[idx.get(ancestor(bones[n]['parent']),-1)for n in order]}))
+ print(name,len(verts),sum(len(t)//3 for t in tris),'triangles',len(order),'bones',len(out),'bytes uncompressed',os.stat('human-output/'+name+'.bytes').st_size,'compressed')
+for i in range(3):build(i)

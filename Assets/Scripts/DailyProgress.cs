@@ -18,7 +18,7 @@ public sealed class DailyProgress {
  public void AddCoin(){Refresh();if(coins>=50)return;coins=Math.Min(50,coins+1);dirty=true;}
  public void AddDistance(float d){Refresh();if(meters>=500||d<=0)return;meters=Math.Min(500,meters+d);dirty=true;}
  public bool Ready{get{Refresh();return !claimed&&coins>=50&&meters>=500;}}
- public string Label{get{Refresh();return claimed?"Daily reward claimed":$"Daily: {coins}/50 lira | {(int)meters}/500 m";}}
+ public string Label{get{Refresh();return claimed?"تم استلام المكافأة اليومية":$"اليومي: {coins}/50 ليرة | {(int)meters}/500 متر";}}
  public int Claim(){if(!Ready)return 0;claimed=true;dirty=true;Flush();return 50;}
 }
 }

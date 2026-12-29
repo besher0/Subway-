@@ -26,7 +26,7 @@ public sealed class RoadsideActor {
    animators=model.GetComponentsInChildren<Animator>(true);animatorSpeeds=new float[animators.Length];
    for(int i=0;i<animators.Length;i++){var anim=animators[i];anim.applyRootMotion=false;animatorSpeeds[i]=anim.speed;if(!anim.runtimeAnimatorController)continue;foreach(var p in anim.parameters)if(p.nameHash==GreetingParam&&p.type==AnimatorControllerParameterType.Bool){greetingAnimators.Add(i);break;}}
   }else figure=new RunnerFigure(art,Root,role==0?1:2);
-  Name=data!=null&&!string.IsNullOrWhiteSpace(data.displayName)?data.displayName:role==0?"Market merchant":"Market watchman";
+  Name=data!=null&&!string.IsNullOrWhiteSpace(data.displayName)?data.displayName:role==0?"تاجر السوق":"حارس السوق";
   Caption=data!=null&&!string.IsNullOrWhiteSpace(data.caption)?data.caption:role==0?"يا هلا يا جار!":"دير بالك عالطريق!";
   Portrait=data!=null?data.portrait:null;
   if(data!=null&&data.voiceClip){source=root.AddComponent<AudioSource>();source.clip=data.voiceClip;source.playOnAwake=false;source.spatialBlend=.65f;source.minDistance=5;source.maxDistance=28;source.rolloffMode=AudioRolloffMode.Linear;source.dopplerLevel=0;}

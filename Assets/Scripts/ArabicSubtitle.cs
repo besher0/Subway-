@@ -13,8 +13,9 @@ public static class ArabicSubtitle {
  {'م',new[]{0xFEE1,0xFEE2,0xFEE3,0xFEE4}}, {'ن',new[]{0xFEE5,0xFEE6,0xFEE7,0xFEE8}}, {'ه',new[]{0xFEE9,0xFEEA,0xFEEB,0xFEEC}}, {'و',new[]{0xFEED,0xFEEE}}, {'ى',new[]{0xFEEF,0xFEF0}}, {'ي',new[]{0xFEF1,0xFEF2,0xFEF3,0xFEF4}}
  };
  public static bool HasArabic(string text){if(string.IsNullOrEmpty(text))return false;foreach(char c in text)if(Forms.ContainsKey(c))return true;return false;}
+ static bool IsLtr(char c)=>char.IsDigit(c)||(c>='A'&&c<='Z')||(c>='a'&&c<='z');
  public static string Visual(string text){
-  if(string.IsNullOrEmpty(text))return text;
+  if(!HasArabic(text))return text;
   var result=new List<char>();
   for(int i=0;i<text.Length;i++){
    char c=text[i];if(!Forms.TryGetValue(c,out var f)){result.Add(c);continue;}
@@ -26,7 +27,14 @@ public static class ArabicSubtitle {
    bool next=i+1<text.Length&&Forms.TryGetValue(text[i+1],out var n)&&n.Length>1&&f.Length==4;
    result.Add((char)f[prev&&next?3:next?2:prev?1:0]);
   }
-  result.Reverse();return new string(result.ToArray());
+  result.Reverse();
+  // Restore left-to-right digit groups, fractions and Latin acronyms within RTL text.
+  for(int i=0;i<result.Count;i++){
+   if(!IsLtr(result[i]))continue;int end=i+1;
+   while(end<result.Count&&(IsLtr(result[end])||((result[end]=='/'||result[end]=='.'||result[end]==':'||result[end]==' ')&&end+1<result.Count&&IsLtr(result[end+1]))))end++;
+   result.Reverse(i,end-i);i=end-1;
+  }
+  return new string(result.ToArray());
  }
 }
 }

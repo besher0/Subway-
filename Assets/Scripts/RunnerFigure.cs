@@ -4,9 +4,11 @@ namespace HaraRun {
 public sealed class RunnerFigure {
  public Transform Root{get;}
  readonly Transform torso,head,hips,scarfTail;
+ readonly HumanRig human;
  readonly Transform[] shoulders=new Transform[2],elbows=new Transform[2],thighs=new Transform[2],knees=new Transform[2],feet=new Transform[2];
  public RunnerFigure(SoukArt a,Transform parent,int variant=0){
-  Root=Joint(parent,"Original Aleppine courier",Vector3.zero);
+  Root=Joint(parent,"Aleppine character",Vector3.zero);
+  human=HumanRig.TryCreate(Root,variant);if(human!=null)return;
   Color[] skins={new Color(.70f,.47f,.32f),new Color(.56f,.35f,.23f),new Color(.66f,.42f,.29f)};
   variant=Mathf.Clamp(variant,0,2);
   var skin=a.Mat("skin"+variant,skins[variant]);var hair=a.Mat("hair",new Color(.09f,.065f,.045f));
@@ -64,6 +66,7 @@ public sealed class RunnerFigure {
  }
  static Transform Joint(Transform parent,string name,Vector3 local){var t=new GameObject(name).transform;t.SetParent(parent,false);t.localPosition=local;return t;}
  public void Idle(float time,bool greeting){
+  if(human!=null){human.Idle(time,greeting,Time.deltaTime);return;}
   hips.localPosition=new Vector3(0,.92f+Mathf.Sin(time*1.6f)*.008f,0);
   torso.localRotation=Quaternion.Euler(0,Mathf.Sin(time*.8f)*4f,0);
   head.localRotation=Quaternion.Euler(0,Mathf.Sin(time*1.1f)*7f,0);
@@ -75,6 +78,7 @@ public sealed class RunnerFigure {
  }
  static void Blend(Transform t,Quaternion target,float weight){t.localRotation=Quaternion.Slerp(t.localRotation,target,weight);}
  public void Pose(float distance,bool slide,bool jump,float dt){
+  if(human!=null){human.Pose(distance,slide,jump,dt);return;}
   float phase=distance*3.1f,bob=Mathf.Abs(Mathf.Sin(phase))*.035f;
   float blend=1-Mathf.Exp(-18*Mathf.Max(0,dt));
   Root.localScale=Vector3.one;
