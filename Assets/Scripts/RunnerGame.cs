@@ -108,7 +108,7 @@ public sealed class RunnerGame : MonoBehaviour {
  if(figure!=null)figure.Pose(distance,slide>0,jumpY>0,dt);else if(characterAnimator){if(animatorSpeed)characterAnimator.SetFloat(SpeedParam,speed);if(animatorSlide)characterAnimator.SetBool(SlideParam,slide>0);if(animatorJump)characterAnimator.SetBool(JumpParam,jumpY>0);}
  for(int i=pickups.Count-1;i>=0;i--){var t=pickups[i].t;if(!t||t.position.z<LocalDistance-3){pickups.RemoveAt(i);continue;}if(magnet>0&&pickups[i].kind==0&&t.position.z>LocalDistance-.7f&&t.position.z<LocalDistance+8){var target=t.position;target.x=player.position.x;target.y=.85f+Mathf.Min(jumpY,1.5f);t.position=Vector3.MoveTowards(t.position,target,dt*9);}
  if(pickups[i].kind>0)t.Rotate(0,90*dt,0);else t.Rotate(0,120*dt,0,Space.World);if(t.position.z>=oldDistance-.7f&&t.position.z<=LocalDistance+.7f&&((magnet>0&&pickups[i].kind==0)||(Mathf.Abs(t.position.x-player.position.x)<.65f&&jumpY<1.2f))){int kind=pickups[i].kind;if(kind==1)magnet=15;else if(kind==2)multiplier=20;else if(kind==3)shield=12;else{coins++;wallet++;daily.AddCoin();if(multiplier>0)bonusScore+=10;PlayerPrefs.SetInt("HaraRunWallet",wallet);}audioFx.Coin();Destroy(t.gameObject);pickups.RemoveAt(i);}}
- for(int i=obstacles.Count-1;i>=0;i--){var o=obstacles[i];if(!o.t||o.t.position.z<LocalDistance-3){obstacles.RemoveAt(i);continue;}if(o.t.position.z>=oldDistance&&o.t.position.z<=LocalDistance){obstacles.RemoveAt(i);float crossing=Mathf.InverseLerp(oldDistance,LocalDistance,o.t.position.z);if(Mathf.Abs(o.t.position.x-Mathf.Lerp(oldX,player.position.x,crossing))>=.90f)continue;if(o.overhead?(wasSliding||slide>0):Mathf.Lerp(oldY,jumpY,crossing)>=1.05f)continue;if(grace>0)continue;impactPulse=1;audioFx.Hit();if(shield>0){shield=0;grace=1;continue;}if(chaseGap>2){chaseGap=1.2f;grace=1.5f;speed=Mathf.Max(8,speed-3);continue;}ended=true;best=Mathf.Max(best,Score);PlayerPrefs.SetInt("HaraRunBest",best);daily.Flush();PlayerPrefs.Save();break;}}
+ for(int i=obstacles.Count-1;i>=0;i--){var o=obstacles[i];if(!o.t||o.t.position.z<LocalDistance-3){obstacles.RemoveAt(i);continue;}if(o.t.position.z>=oldDistance&&o.t.position.z<=LocalDistance){obstacles.RemoveAt(i);float crossing=Mathf.InverseLerp(oldDistance,LocalDistance,o.t.position.z);if(Mathf.Abs(o.t.position.x-Mathf.Lerp(oldX,player.position.x,crossing))>=.90f)continue;if(o.overhead?(wasSliding||slide>0):Mathf.Lerp(oldY,jumpY,crossing)>=1.05f)continue;impactPulse=1;audioFx.Hit();ended=true;best=Mathf.Max(best,Score);PlayerPrefs.SetInt("HaraRunBest",best);daily.Flush();PlayerPrefs.Save();break;}}
  while(tiles.Count>0&&tiles.Peek().root.transform.position.z+TileLength<LocalDistance-12)RecycleTile(tiles.Dequeue());
  while(nextZ-distance<120)SpawnTile();
  RebaseIfNeeded();
@@ -216,7 +216,7 @@ public sealed class RunnerGame : MonoBehaviour {
   var center=new GUIStyle(GUI.skin.label){alignment=TextAnchor.MiddleCenter,fontSize=19};
   ArLabel(new Rect(0,69,w,28),"حلب القديمة",center);
   if(ArButton(new Rect(left+panelW-100,10,100,34),"الإعدادات"))settings=true;
-  if(ArButton(new Rect(left,10,82,34),"الممثلون"))castReferences=true;
+  
   ArLabel(new Rect(left,100,panelW,28),"الرصيد: "+wallet+"   |   الرقم القياسي: "+best,center);
   ArLabel(new Rect(left,h-344,panelW,29),"اختر شخصيتك",center);
   float gap=8,cardW=(panelW-gap*2)/3,cardY=h-308,cardH=143;
