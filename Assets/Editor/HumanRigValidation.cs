@@ -4,8 +4,8 @@ namespace HaraRun {
 public static class HumanRigValidation {
  [MenuItem("Hara Run/Validate 3D Characters")]
  public static void Validate(){
-  for(int i=0;i<4;i++){
-   string id=i==3?HaraCast.ChaserId:HaraCast.PlayerId(i);
+  for(int i=0;i<10;i++){
+   string id=i<3?HaraCast.PlayerId(i):i==3?HaraCast.ChaserId:HaraCast.ResidentId(i-4);
    if(!Resources.Load<TextAsset>("Characters/Cast/"+id))throw new System.Exception("Missing dedicated model "+id);
    var go=new GameObject("Validate character "+i);
    try{
@@ -20,7 +20,8 @@ public static class HumanRigValidation {
      for(int frame=0;frame<32;frame++){
       float turn=frame*Mathf.PI/6;
       float jump=frame>=12&&frame<20?(frame-12)/7f:-1;
-      rig.Pose(turn,frame>=23&&frame<29?1:0,jump>=0?4*jump*(1-jump):0,frame==20||frame==29?1:0,.08f,jump);
+      if(i<4)rig.Pose(turn,frame>=23&&frame<29?1:0,jump>=0?4*jump*(1-jump):0,frame==20||frame==29?1:0,.08f,jump);
+      else rig.Idle(frame*.08f,frame>=12&&frame<24,.08f);
       mesh.BakeMesh(baked);
       if(baked.vertexCount!=mesh.sharedMesh.vertexCount)throw new System.Exception("Missing vertices");
       foreach(var p in baked.vertices)if(!(p.sqrMagnitude<16f))throw new System.Exception("Invalid deformation at frame "+frame);
@@ -29,7 +30,7 @@ public static class HumanRigValidation {
     Debug.Log("Character "+i+": "+mesh.sharedMesh.vertexCount+" vertices / "+mesh.bones.Length+" bones");
    }finally{Object.DestroyImmediate(go);}
   }
-  Debug.Log("All four dedicated cast character resources loaded.");
+  Debug.Log("All ten dedicated cast character resources loaded.");
  }
 }
 }

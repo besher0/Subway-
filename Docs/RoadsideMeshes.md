@@ -1,0 +1,3 @@
+# Six roadside male model variants
+
+AbuBashir, AbuHatem, AbuIssam, AbuKhater, AbuAlNar, and AbuZafer now have separate HRG1 mesh assets selected by their resident IDs. The files derive from existing original CC0-based human meshes with role-specific scaled proportions, matching bone positions and changed material palettes. They are provisional variants, not sculpted actor likenesses or verified original costumes. Each preserves 24 bones and the existing skinning topology. The editor validation covers ten character assets and resident greeting poses. The two female characters still need separate models. No real actor audio or new portraits were added. Binary structure and indices were checked; Unity visual/deformation validation is pending.
